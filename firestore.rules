@@ -6,12 +6,12 @@ rules_version = '2';
 //   - Anyone with an event's link can read it and everyone's responses.
 //   - Anyone with the link can add themselves by name and set their times, signed in or not, and
 //     can edit anyone's times by entering that name, unless that entry has a password.
-//   - A password is set when an entry is created, or added later to an entry that has none (for
-//     one no account has claimed, by anyone; for one an account has claimed, by that account or
-//     the event's owner or an admin, so a stranger can't lock someone's signed-in entry). From then
-//     on every change to the entry has to prove it knows the password (see
-//     src/lib/events/password.ts for how, and why the proof can't just be copied from the public
-//     entry). It can be changed or removed with the current one, after which a new one can be added.
+//   - A password is set when an entry is created, and only then: an entry that's already there
+//     without one can't be given one, by anyone, since that would let people lock names that
+//     aren't theirs. From then on every change to the entry has to prove it knows the password
+//     (see src/lib/events/password.ts for how, and why the proof can't just be copied from the
+//     public entry). It can be changed with the current one, and it can't be taken off: it goes
+//     only when the owner or an admin removes the entry.
 //   - An account is only needed to create an event, which makes it the owner. Owners can edit and
 //     delete their event and delete responses (which is how a forgotten password is dealt with);
 //     nobody else can.
@@ -203,40 +203,16 @@ service cloud.firestore {
           && (request.resource.data.uid == null
             || (signedIn() && request.resource.data.uid == request.auth.uid));
 
-        // Removing a password is proven the same way, with the word "remove" where the new nonce
-        // would go, since an entry with no password has no nonce to move.
-        function provesRemoval() {
-          return ('proof' in request.resource.data)
-            && request.resource.data.proof == hashing.sha256(
-              get(secretPath(responseId)).data.secret + '|' + resource.data.nonce + '|remove'
-            ).toHexString().lower();
-        }
-
-        // Who may give an entry its first (or a new) password. There's nothing to prove it with, so
-        // an entry no account has claimed is open to anyone, as its times are; one an account has
-        // claimed is the account's, and its event's owner's and admins', so a stranger can't lock
-        // someone signed in out of their own entry. A locked-out name can be cleared by the owner.
-        function mayLock() {
-          return resource.data.uid == null
-            || (signedIn() && request.auth.uid == resource.data.uid)
-            || managesEventDoc();
-        }
-
-        // An entry without a password changes freely, and can be given one: a new salt and nonce,
-        // no proof, and the secret created in the same write. An entry with one changes only with
-        // its proof, and the password itself changes or goes only along with its secret (see the
-        // secrets rules below).
+        // An entry without a password changes freely but can't be given one: nothing could prove
+        // who is asking, so anyone could lock a name that isn't theirs. A password comes with a new
+        // entry or not at all. An entry with one changes only with its proof, and keeps a
+        // password for as long as it's there: the password itself changes only along with its
+        // secret (see the secrets rules below), and is never taken off.
         allow update: if validResponse()
           && sameOwner()
           && (
             // No password before or after.
             (!('salt' in resource.data) && !('salt' in request.resource.data))
-            // A password added.
-            || (!('salt' in resource.data) && ('salt' in request.resource.data)
-              && !('proof' in request.resource.data)
-              && mayLock()
-              && !exists(secretPath(responseId))
-              && existsAfter(secretPath(responseId)))
             // A password, and a change to the entry with its proof.
             || (('salt' in resource.data) && ('salt' in request.resource.data)
               && request.resource.data.salt == resource.data.salt
@@ -248,20 +224,15 @@ service cloud.firestore {
               && provesPassword()
               && existsAfter(secretPath(responseId))
               && getAfter(secretPath(responseId)).data.secret != get(secretPath(responseId)).data.secret)
-            // The password removed: proven with the old password, and the secret deleted in the
-            // same write.
-            || (('salt' in resource.data) && !('salt' in request.resource.data)
-              && provesRemoval()
-              && !existsAfter(secretPath(responseId)))
           );
 
         allow delete: if managesEventDoc();
       }
 
       // The secret behind an entry's password. Nobody reads it; the rules above do. It's created
-      // along with its (new) entry, or with the salt an entry without a password is given, and
-      // only ever replaced or deleted as part of a change to that entry's password that proves the
-      // old one (or by the event's owner or an admin, who can delete it).
+      // only along with a new entry that has a password, only ever replaced as part of a change to
+      // that entry's password that proves the old one, and only deleted by the event's owner or an
+      // admin, who delete the entry with it.
       match /secrets/{secretId} {
         function entryBefore() {
           return get(responsePath(secretId)).data;
@@ -273,16 +244,14 @@ service cloud.firestore {
 
         allow read: if false;
 
-        // Either with a new entry, or with an existing one that has no password, which gets its salt
-        // (and who may give it one) in that same write, by the entry's own rules.
-        allow create: if existsAfter(responsePath(secretId))
+        // With a new entry that has a password, in the same write. Never for an entry that's
+        // already there: that would be giving a password to a name that has none.
+        allow create: if !exists(responsePath(secretId))
+          && existsAfter(responsePath(secretId))
+          && ('salt' in entryAfter())
           && request.resource.data.keys().hasOnly(['secret'])
           && request.resource.data.secret is string
-          && request.resource.data.secret.size() == 64
-          && (!exists(responsePath(secretId))
-            || (!('salt' in entryBefore())
-              && ('salt' in entryAfter())
-              && !('proof' in entryAfter())));
+          && request.resource.data.secret.size() == 64;
 
         // Replaced when the entry's password is: its salt and nonce change together, with a proof
         // worked out from this (the old) secret.
@@ -299,16 +268,9 @@ service cloud.firestore {
             resource.data.secret + '|' + entryBefore().nonce + '|' + entryAfter().nonce
           ).toHexString().lower();
 
-        // Deleted by the owner or an admin (who delete the entry too), or when the password is
-        // removed from the entry in the same write, with a proof worked out from this secret.
-        allow delete: if managesEventDoc()
-          || (exists(responsePath(secretId))
-            && existsAfter(responsePath(secretId))
-            && ('salt' in entryBefore())
-            && !('salt' in entryAfter())
-            && entryAfter().proof == hashing.sha256(
-              resource.data.secret + '|' + entryBefore().nonce + '|remove'
-            ).toHexString().lower());
+        // Deleted by the owner or an admin, who delete the entry too. Nobody else: a password
+        // isn't taken off an entry, even by someone who knows it.
+        allow delete: if managesEventDoc();
       }
     }
 

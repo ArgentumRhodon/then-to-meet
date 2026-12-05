@@ -11,6 +11,7 @@
 	import Avatar from '$lib/ui/Avatar.svelte';
 	import { heatColor, heatMix as mix } from '$lib/ui/heat';
 	import { isTyping } from '$lib/ui/keys';
+	import NoResponses from './NoResponses.svelte';
 	import PickedTime from './PickedTime.svelte';
 	import SlotTooltip from './SlotTooltip.svelte';
 
@@ -491,6 +492,9 @@
 					<X class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" /> Show everyone
 				</button>
 			</div>
+		{:else if !event.people.length}
+			<!-- Nothing to scale or hover yet; the card over the grid says what to do about it. -->
+			<span class="text-fg-3">These are the times people can choose from.</span>
 		{:else}
 			<span class="flex items-center gap-2">
 				<span>0</span>
@@ -656,6 +660,18 @@
 			{/each}
 		</div>
 	</div>
+
+	<!-- Over the empty grid rather than instead of it: the days and hours on offer still show. -->
+	{#if !event.people.length}
+		<!-- Padded past the time labels, so the hours down the side stay readable. -->
+		<div
+			class="pointer-events-none absolute inset-x-0 top-32 z-20 flex justify-center pr-4 pl-[4.75rem] sm:pr-6 sm:pl-[5.25rem]"
+		>
+			<div class="pointer-events-auto w-full max-w-md">
+				<NoResponses />
+			</div>
+		</div>
+	{/if}
 
 	{#if app.selectedBlocks.length}
 		<!-- Floats over the grid so picking a time doesn't shift the cells being dragged across, in

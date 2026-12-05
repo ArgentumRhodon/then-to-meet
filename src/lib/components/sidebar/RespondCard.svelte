@@ -26,7 +26,7 @@
 	const others = $derived(event.people.filter((p) => p.id !== you?.id).length);
 </script>
 
-<section class="border-b border-line p-4" aria-labelledby="respond-card-title">
+<section class="border-b border-line p-4" aria-labelledby="respond-card-title" data-tour="respond">
 	{#if you && answered}
 		<div class="flex items-center gap-3">
 			<Avatar id={you.id} name={you.name} size={32} />

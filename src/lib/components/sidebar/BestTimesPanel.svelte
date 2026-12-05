@@ -7,6 +7,7 @@
 	import { tick } from 'svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { layout } from '$lib/ui/layout.svelte';
+	import NoResponses from '../main/NoResponses.svelte';
 	import PickedTime from '../main/PickedTime.svelte';
 	import BlockCard from './BlockCard.svelte';
 	import DurationPicker from './DurationPicker.svelte';
@@ -27,6 +28,11 @@
 	const sets = $derived(app.meetingSets);
 	const results = $derived(sets ?? app.best);
 	const considered = $derived(results?.considered ?? 0);
+	/**
+	 * Nobody has responded. That's a state of its own, not "everyone is skipped": there's no one to
+	 * mark required or optional, and no meeting length that would turn up a time.
+	 */
+	const empty = $derived(!app.event?.people.length);
 	const phrase = $derived(PER_WEEK.find((p) => p.value === app.perWeek)!.phrase);
 
 	type Result = TimeBlock | MeetingSet;
@@ -91,6 +97,7 @@
 	/** The results in a sentence, read out when the search changes (the list itself isn't live). */
 	const announcement = $derived.by(() => {
 		if (!results) return '';
+		if (empty) return 'No responses yet.';
 		if (considered === 0) return 'Everyone is skipped.';
 		const meeting = `a ${formatDuration(app.duration)} meeting${sets ? ` ${phrase}` : ''}`;
 		if (!total) return `Nothing fits ${who} for ${meeting}.`;
@@ -101,134 +108,158 @@
 <!-- Outside the section, so it's listening even while best times is folded away. -->
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
-<Section title="Best times" count={total} collapsible={!layout.sideColumn}>
-	<div class="space-y-4 px-4 pb-5" bind:this={body}>
-		<!-- Without the heatmap, a time opened from a shared link shows up here instead. -->
-		{#if !layout.showHeatmap && app.selectedBlocks.length}
-			<PickedTime />
-		{/if}
+<Section
+	title="Best times"
+	count={empty ? undefined : total}
+	collapsible={!layout.sideColumn}
+	tour="best"
+>
+	{#if empty}
+		<!-- With the heatmap on screen, the way to invite people is over it; say so only once. -->
+		<div class="px-4 pb-5">
+			{#if layout.showHeatmap}
+				<p class="text-13 text-pretty text-fg-2">
+					No responses yet. The times that work for everyone show up here as people add theirs.
+				</p>
+			{:else}
+				<NoResponses />
+			{/if}
+		</div>
+	{:else}
+		<div class="space-y-4 px-4 pb-5" bind:this={body}>
+			<!-- Without the heatmap, a time opened from a shared link shows up here instead. -->
+			{#if !layout.showHeatmap && app.selectedBlocks.length}
+				<PickedTime />
+			{/if}
 
-		<!-- Both controls read the same: label above, full-width segments. Under the heatmap there's
+			<!-- Both controls read the same: label above, full-width segments. Under the heatmap there's
 		     width to set them side by side; in a column of their own they stack. -->
-		<div class="space-y-3 sm:grid sm:grid-cols-2 sm:space-y-0 sm:gap-x-6 lg:block lg:space-y-3">
-			<DurationPicker />
-			<div class="space-y-1.5">
-				<span id="per-week-label" class="block text-13 text-fg-2">Meetings a week</span>
-				<div
-					class="grid grid-cols-3 rounded-lg bg-subtle p-0.5"
-					role="group"
-					aria-labelledby="per-week-label"
-				>
-					{#each PER_WEEK as option (option.value)}
-						<button
-							class="h-7 rounded-md text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:h-9 {app.perWeek ===
-							option.value
-								? 'bg-accent text-on-accent light:ring-1 light:ring-accent-strong'
-								: 'text-fg-2 hover:text-fg'}"
-							aria-pressed={app.perWeek === option.value}
-							onclick={() => app.setPerWeek(option.value)}
-						>
-							{option.label}
-						</button>
-					{/each}
+			<div
+				class="space-y-3 sm:grid sm:grid-cols-2 sm:space-y-0 sm:gap-x-6 lg:block lg:space-y-3"
+				data-tour="length"
+			>
+				<DurationPicker />
+				<div class="space-y-1.5">
+					<span id="per-week-label" class="block text-13 text-fg-2">Meetings a week</span>
+					<div
+						class="grid grid-cols-3 rounded-lg bg-subtle p-0.5"
+						role="group"
+						aria-labelledby="per-week-label"
+					>
+						{#each PER_WEEK as option (option.value)}
+							<button
+								class="h-7 rounded-md text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:h-9 {app.perWeek ===
+								option.value
+									? 'bg-accent text-on-accent light:ring-1 light:ring-accent-strong'
+									: 'text-fg-2 hover:text-fg'}"
+								aria-pressed={app.perWeek === option.value}
+								onclick={() => app.setPerWeek(option.value)}
+							>
+								{option.label}
+							</button>
+						{/each}
+					</div>
 				</div>
 			</div>
-		</div>
 
-		{#if app.viewLabel}
-			<button
-				class="inline-flex h-7 max-w-full items-center gap-1 rounded-lg bg-accent-soft pr-2 pl-2.5 text-xs font-medium text-accent-fg pointer-coarse:h-9"
-				onclick={() => app.showEveryone()}
-				title="Show times for everyone"
-			>
-				<span class="truncate">{app.viewLabel} only</span>
-				<X class="size-3.5 shrink-0 pointer-coarse:size-4.5" aria-hidden="true" />
-			</button>
-		{/if}
+			{#if app.viewLabel}
+				<button
+					class="inline-flex h-7 max-w-full items-center gap-1 rounded-lg bg-accent-soft pr-2 pl-2.5 text-xs font-medium text-accent-fg pointer-coarse:h-9"
+					onclick={() => app.showEveryone()}
+					title="Show times for everyone"
+				>
+					<span class="truncate">{app.viewLabel} only</span>
+					<X class="size-3.5 shrink-0 pointer-coarse:size-4.5" aria-hidden="true" />
+				</button>
+			{/if}
 
-		{#if results && considered === 0}
-			<p class="text-13 text-fg-2">
-				Everyone is skipped. Mark someone as required or optional to find times.
-			</p>
-		{:else if results && total === 0}
-			{@const shorter = Math.max(
-				MIN_DURATION,
-				Math.floor(app.duration / 2 / DURATION_STEP) * DURATION_STEP
-			)}
-			<div class="rounded-lg bg-subtle px-3 py-3 text-13" data-nothing-fits>
-				<p class="font-medium text-fg">
-					Nothing fits {who} for a {formatDuration(app.duration)} meeting{sets ? ` ${phrase}` : ''}
+			{#if results && considered === 0}
+				<p class="text-13 text-fg-2">
+					Everyone is skipped. Mark someone as required or optional to find times.
 				</p>
-				{#if suggestions.length}
-					<ul class="mt-2 space-y-2">
-						{#each suggestions as blocker (blocker.id)}
-							<li class="flex items-center gap-2 text-xs text-fg-2">
-								<span class="min-w-0 flex-1 leading-snug text-pretty">
-									<strong class="font-medium text-fg">{names.get(blocker.id)}</strong>
-									is the only {who === 'everyone' ? 'one' : 'required person'} missing from
-									<span class="tabular">{plural(blocker.count, sets ? 'option' : 'time')}</span>
-								</span>
+			{:else if results && total === 0}
+				{@const shorter = Math.max(
+					MIN_DURATION,
+					Math.floor(app.duration / 2 / DURATION_STEP) * DURATION_STEP
+				)}
+				<div class="rounded-lg bg-subtle px-3 py-3 text-13" data-nothing-fits>
+					<p class="font-medium text-fg">
+						Nothing fits {who} for a {formatDuration(app.duration)} meeting{sets
+							? ` ${phrase}`
+							: ''}
+					</p>
+					{#if suggestions.length}
+						<ul class="mt-2 space-y-2">
+							{#each suggestions as blocker (blocker.id)}
+								<li class="flex items-center gap-2 text-xs text-fg-2">
+									<span class="min-w-0 flex-1 leading-snug text-pretty">
+										<strong class="font-medium text-fg">{names.get(blocker.id)}</strong>
+										is the only {who === 'everyone' ? 'one' : 'required person'} missing from
+										<span class="tabular">{plural(blocker.count, sets ? 'option' : 'time')}</span>
+									</span>
+									<button
+										class="btn btn-ghost btn-sm shrink-0"
+										onclick={() => tryFix(() => app.setRole(blocker.id, unblock.role))}
+									>
+										{unblock.label}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="mt-1 text-fg-2">{roleHint}</p>
+					{/if}
+					{#if app.duration > MIN_DURATION || app.perWeek > 1}
+						<div class="mt-2.5 flex flex-wrap gap-1.5">
+							{#if app.duration > MIN_DURATION}
 								<button
-									class="btn btn-ghost btn-sm shrink-0"
-									onclick={() => tryFix(() => app.setRole(blocker.id, unblock.role))}
+									class="btn btn-secondary btn-sm"
+									onclick={() => tryFix(() => app.setDuration(shorter))}
 								>
-									{unblock.label}
+									Try {formatDuration(shorter)}
 								</button>
-							</li>
+							{/if}
+							{#if app.perWeek > 1}
+								{@const fewer = PER_WEEK[app.perWeek - 2]}
+								<button
+									class="btn btn-secondary btn-sm"
+									onclick={() => tryFix(() => app.setPerWeek(fewer.value))}
+								>
+									Try {fewer.phrase}
+								</button>
+							{/if}
+						</div>
+					{/if}
+				</div>
+			{/if}
+
+			{#each shown as group, g (group.key)}
+				{@const open = expanded[group.key]}
+				<!-- The tour points at the first list: the times that work for the most people. -->
+				<div data-tour={g === 0 ? 'results' : undefined}>
+					<h3 class="mb-2 text-xs font-semibold text-fg">
+						{group.title}
+						<span class="ml-1 font-normal text-fg-3 tabular">{group.items.length}</span>
+					</h3>
+					<ul class="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-1">
+						{#each open ? group.items : group.items.slice(0, LIMIT) as item (item.id)}
+							{#if sets}
+								<SetCard set={item as MeetingSet} />
+							{:else}
+								<BlockCard block={item as TimeBlock} />
+							{/if}
 						{/each}
 					</ul>
-				{:else}
-					<p class="mt-1 text-fg-2">{roleHint}</p>
-				{/if}
-				{#if app.duration > MIN_DURATION || app.perWeek > 1}
-					<div class="mt-2.5 flex flex-wrap gap-1.5">
-						{#if app.duration > MIN_DURATION}
-							<button
-								class="btn btn-secondary btn-sm"
-								onclick={() => tryFix(() => app.setDuration(shorter))}
-							>
-								Try {formatDuration(shorter)}
-							</button>
-						{/if}
-						{#if app.perWeek > 1}
-							{@const fewer = PER_WEEK[app.perWeek - 2]}
-							<button
-								class="btn btn-secondary btn-sm"
-								onclick={() => tryFix(() => app.setPerWeek(fewer.value))}
-							>
-								Try {fewer.phrase}
-							</button>
-						{/if}
-					</div>
-				{/if}
-			</div>
-		{/if}
-
-		{#each shown as group (group.key)}
-			{@const open = expanded[group.key]}
-			<div>
-				<h3 class="mb-2 text-xs font-semibold text-fg">
-					{group.title}
-					<span class="ml-1 font-normal text-fg-3 tabular">{group.items.length}</span>
-				</h3>
-				<ul class="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-1">
-					{#each open ? group.items : group.items.slice(0, LIMIT) as item (item.id)}
-						{#if sets}
-							<SetCard set={item as MeetingSet} />
-						{:else}
-							<BlockCard block={item as TimeBlock} />
-						{/if}
-					{/each}
-				</ul>
-				{#if group.items.length > LIMIT}
-					<button
-						class="btn btn-ghost btn-sm mt-1.5 w-full"
-						onclick={() => (expanded[group.key] = !open)}
-					>
-						{open ? 'Show fewer' : `Show ${group.items.length - LIMIT} more`}
-					</button>
-				{/if}
-			</div>
-		{/each}
-	</div>
+					{#if group.items.length > LIMIT}
+						<button
+							class="btn btn-ghost btn-sm mt-1.5 w-full"
+							onclick={() => (expanded[group.key] = !open)}
+						>
+							{open ? 'Show fewer' : `Show ${group.items.length - LIMIT} more`}
+						</button>
+					{/if}
+				</div>
+			{/each}
+		</div>
+	{/if}
 </Section>

@@ -52,10 +52,44 @@
 
 	const days = $derived(kind === 'weekly' ? weekdays.length : dates.length);
 
+	/**
+	 * What still stands between the form and an event, in the form's own order. The button stays
+	 * pressable either way: a greyed-out button that says nothing leaves people hunting for the
+	 * field they missed, so this line names it and a press takes them there.
+	 */
+	const missing = $derived.by(() => {
+		const name = !title.trim();
+		const day = kind === 'weekly' ? 'day' : 'date';
+		if (name && !days)
+			return { field: 'title', text: `Name the event and pick at least one ${day}.` };
+		if (name) return { field: 'title', text: 'Name the event to create it.' };
+		if (!days) return { field: 'days', text: `Pick at least one ${day}.` };
+		if (plan.problem) return { field: 'times', text: plan.problem };
+		return null;
+	});
+	/** Set by a press that couldn't go ahead, so the line that says why stands out. */
+	let nudged = $state(false);
+	let form = $state<HTMLFormElement>();
+
+	const showMissing = (field: string) => {
+		nudged = true;
+		const target = form?.querySelector<HTMLElement>(
+			field === 'title'
+				? '#event-title'
+				: field === 'times'
+					? '#start-hour'
+					: '[data-days] button[aria-pressed]:not(:disabled)'
+		);
+		target?.focus({ preventScroll: true });
+		target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	};
+
 	const create = async (e: SubmitEvent) => {
 		e.preventDefault();
 		if (busy) return;
+		if (missing) return showMissing(missing.field);
 		error = null;
+		nudged = false;
 		busy = true;
 		try {
 			const input = parseNewEvent({
@@ -106,7 +140,8 @@
 				instead.
 			</div>
 		{:else}
-			<form class="mt-8 space-y-7" onsubmit={create}>
+			<!-- Checked by `create`, which also covers the days and hours a browser can't check. -->
+			<form class="mt-8 space-y-7" novalidate onsubmit={create} bind:this={form}>
 				<div>
 					<label for="event-title" class="eyebrow mb-1.5 block text-fg-2">Event name</label>
 					<input
@@ -116,6 +151,7 @@
 						maxlength="120"
 						placeholder="Design team sync"
 						required
+						aria-describedby={missing?.field === 'title' ? 'plan-hint' : undefined}
 						bind:value={title}
 					/>
 				</div>
@@ -151,12 +187,15 @@
 						</div>
 					</fieldset>
 
+					<!-- data-days: where a press on Create goes when no day is picked. -->
 					{#if kind === 'dates'}
-						<div class="card min-w-0 p-3">
+						<div class="card min-w-0 p-3" data-days>
 							<DatePicker selected={dates} onchange={(next) => (dates = next)} />
 						</div>
 					{:else}
-						<WeekdayPicker selected={weekdays} onchange={(next) => (weekdays = next)} />
+						<div class="min-w-0" data-days>
+							<WeekdayPicker selected={weekdays} onchange={(next) => (weekdays = next)} />
+						</div>
 					{/if}
 
 					<fieldset class="mt-3 min-w-0 {kind === 'dates' ? 'sm:mt-0' : ''}">
@@ -201,22 +240,21 @@
 					<!-- Only said when something stops the event being made. -->
 					<p
 						id="plan-hint"
-						class="min-w-0 flex-1 text-sm {plan.problem && days ? 'text-warn' : 'text-fg-2'}"
+						class="min-w-0 flex-1 basis-48 text-sm text-pretty {missing &&
+						(nudged || missing.field === 'times')
+							? 'font-medium text-warn'
+							: 'text-fg-2'}"
 						aria-live="polite"
 					>
-						{#if !plan.slots}
-							{#if days}
-								{plan.problem}
-							{:else}
-								{kind === 'weekly' ? 'Pick at least one day.' : 'Pick at least one date.'}
-							{/if}
-						{/if}
+						{missing?.text ?? ''}
 					</p>
+					<!-- aria-disabled, not disabled: it stays focusable and a press says what's missing. -->
 					<button
 						type="submit"
 						class="btn btn-primary h-10 px-5"
-						disabled={busy || !plan.slots || !title.trim()}
-						aria-describedby={plan.slots ? undefined : 'plan-hint'}
+						disabled={busy}
+						aria-disabled={busy || !!missing}
+						aria-describedby={missing ? 'plan-hint' : undefined}
 					>
 						{busy ? 'Creating…' : accounts.user ? 'Create event' : 'Sign in to create'}
 					</button>

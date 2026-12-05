@@ -2,15 +2,22 @@
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
 	import { formatMinuteOfDay } from '$lib/analysis/format';
 	import type { Grid } from '$lib/analysis/grid';
+	import { heatColor } from '$lib/ui/heat';
 
 	let {
 		grid,
 		selected,
+		others = null,
 		onchange
 	}: {
 		grid: Grid;
 		/** Indexes into the event's slots. */
 		selected: ReadonlySet<number>;
+		/**
+		 * How many of the other people are free in each slot, drawn as a bar down the side of each
+		 * time: marking your own times next to everyone else's is how a time that works gets found.
+		 */
+		others?: { counts: readonly number[]; total: number } | null;
 		onchange: (next: Set<number>) => void;
 	} = $props();
 
@@ -180,7 +187,10 @@
 		const slot = slotAt(cursor);
 		const when = `${day.weekday}${day.date ? ` ${day.date}` : ''}, ${formatMinuteOfDay(grid.rows[cursor.row].minute)}`;
 		if (slot === undefined) return `${when}: not part of this event`;
-		return `${when}: ${selected.has(slot) ? 'marked free' : 'not marked'}`;
+		const mark = selected.has(slot) ? 'marked free' : 'not marked';
+		return others
+			? `${when}: ${mark}, ${others.counts[slot]} of ${others.total} others free`
+			: mark;
 	});
 	const id = $props.id();
 </script>
@@ -212,6 +222,7 @@
 		bind:this={gridEl}
 		class="picker grid"
 		class:painting
+		class:with-others={!!others}
 		style:--quarters={grid.slotSeconds / 900}
 		style:grid-template-columns="3rem repeat({grid.days.length}, minmax(2.75rem, 1fr))"
 		style:max-width="{3 + grid.days.length * 9}rem"
@@ -279,6 +290,7 @@
 						data-slot={slot}
 						style:grid-row={i + 2}
 						style:grid-column={d + 2}
+						style:--others={others ? heatColor(others.counts[slot], others.total) : undefined}
 					></div>
 				{/if}
 			{/each}
@@ -374,28 +386,39 @@
 	}
 	.cell {
 		height: var(--cell-height);
-		background: color-mix(in oklab, var(--fg) 9%, transparent);
+		background-color: color-mix(in oklab, var(--fg) 9%, transparent);
 		transition: background-color 80ms;
+	}
+	/* The others' bar: the heatmap's color for that time down the cell's left edge, with a sliver of
+	   the panel between it and the cell, so it reads on a marked cell as well as an empty one. The
+	   states below only change background-color, which leaves the bar in place. */
+	.picker.with-others .cell:not(.empty) {
+		background-image:
+			linear-gradient(var(--others), var(--others)), linear-gradient(var(--panel), var(--panel));
+		background-size:
+			0.375rem 100%,
+			0.5rem 100%;
+		background-repeat: no-repeat;
 	}
 	.cell.hour {
 		box-shadow: 0 -1px 0 var(--line-strong);
 	}
 	.cell.empty {
-		background: transparent;
+		background-color: transparent;
 	}
 	/* Hover only where there is a pointer to hover with, or a tapped cell would stay lit. */
 	@media (hover: hover) {
 		.cell:not(.empty):hover {
-			background: color-mix(in oklab, var(--accent) 35%, transparent);
+			background-color: color-mix(in oklab, var(--accent) 35%, transparent);
 		}
 	}
 	/* Marked: the accent, deepened on light, where cyan barely differs from an empty cell. */
 	.cell.on {
-		background: var(--accent-strong);
+		background-color: var(--accent-strong);
 	}
 	@media (hover: hover) {
 		.cell.on:hover {
-			background: var(--accent-hover);
+			background-color: var(--accent-hover);
 		}
 	}
 	/* Two tones, so the cursor shows on marked and empty cells alike. */

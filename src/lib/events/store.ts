@@ -216,7 +216,9 @@ export const importWhen2Meet = async (
  *
  * `body` is `{ name, available, password? }`, checked against the event's own slots. A password
  * given for a new name locks that entry (see ./password.ts); after that, changing it takes the
- * password, or `PasswordRequired` / `WrongPassword` is thrown.
+ * password, or `PasswordRequired` / `WrongPassword` is thrown. This is the only place a password
+ * is set: a name that's already there without one can't be given one (`InvalidInput`), here or
+ * anywhere else, so nobody can lock a name that isn't theirs.
  */
 export const submitResponse = async (
 	db: Firestore,
@@ -252,7 +254,7 @@ export const submitResponse = async (
 						change.proof = await proofFor(secret, prior.nonce ?? '', change.nonce);
 					} else if (password !== null) {
 						throw new InvalidInput(
-							'That name has no password. Select them in the People list to add one.'
+							'That name is already here without a password. One can only be set when a name is first added.'
 						);
 					}
 					// A signed-in user entering a name nobody has claimed yet (like an imported person's)

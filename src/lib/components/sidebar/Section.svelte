@@ -10,6 +10,7 @@
 		note,
 		startOpen = true,
 		collapsible = true,
+		tour,
 		actions,
 		children
 	}: {
@@ -20,6 +21,8 @@
 		startOpen?: boolean;
 		/** A section with a column of its own has nothing to fold away into, so it stays open. */
 		collapsible?: boolean;
+		/** The name the tour knows this section by, so it can open it to point at what's inside. */
+		tour?: string;
 		actions?: Snippet;
 		children: Snippet;
 	} = $props();
@@ -48,6 +51,7 @@
 					class="-ml-1 flex h-10 items-center gap-1.5 rounded-md px-1 text-left"
 					aria-expanded={open}
 					aria-controls={open ? `${id}-body` : undefined}
+					data-tour-toggle={tour}
 					onclick={() => (folded = !folded)}
 				>
 					{@render label()}

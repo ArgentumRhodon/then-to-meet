@@ -44,7 +44,8 @@ export interface OverviewDay {
 	/**
 	 * One character per hour, the same hours in every column: '0' to '9' for the share of people
 	 * free in ninths (any at all is at least '1'), '.' for an hour the poll doesn't cover that day.
-	 * '9' is kept for everyone free the whole hour, which the heatmap's top color stands for.
+	 * The share is the one that holds for at least half the hour. '9' is kept for everyone free,
+	 * which the heatmap's top color stands for.
 	 */
 	hours: string;
 }
@@ -146,7 +147,12 @@ export const buildOverview = ({
 	return overview;
 };
 
-/** The heatmap at a glance: each day's hours, shaded by the average share of people free. */
+/**
+ * The heatmap at a glance: each day's hours, shaded by the share of people free. An hour takes the
+ * share one of its own slots has, the most that holds for at least half of it, and never a blend
+ * of them: averaging gave an hour that one person is free for half of a shade of its own, which
+ * reads as some of a group being free and is a color the full heatmap doesn't have.
+ */
 const heatColumns = (
 	grid: Grid,
 	{ counts, total }: { counts: number[]; total: number }
@@ -155,20 +161,19 @@ const heatColumns = (
 		(a, b) => a - b
 	);
 	return grid.days.slice(0, OVERVIEW_DAYS).map((day) => {
-		const share = new Map<number, { sum: number; slots: number }>();
+		const shares = new Map<number, number[]>();
 		for (const [minute, slot] of day.slotByMinute) {
 			const hour = Math.floor(minute / 60);
-			const cell = share.get(hour) ?? { sum: 0, slots: 0 };
-			cell.sum += total ? counts[slot] / total : 0;
-			cell.slots++;
-			share.set(hour, cell);
+			const cell = shares.get(hour) ?? [];
+			cell.push(total ? counts[slot] / total : 0);
+			shares.set(hour, cell);
 		}
 		const cells = hours.map((hour) => {
-			const cell = share.get(hour);
+			const cell = shares.get(hour);
 			if (!cell) return '.';
-			const mean = cell.sum / cell.slots;
-			if (mean >= 1) return '9';
-			return String(mean > 0 ? Math.min(8, Math.max(1, Math.round(mean * 9))) : 0);
+			const share = cell.sort((a, b) => a - b)[Math.floor(cell.length / 2)];
+			if (share >= 1) return '9';
+			return String(share > 0 ? Math.min(8, Math.max(1, Math.round(share * 9))) : 0);
 		});
 		return { day: day.key, hours: cells.join('') };
 	});

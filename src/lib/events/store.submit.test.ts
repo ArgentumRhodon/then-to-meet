@@ -158,6 +158,15 @@ describe('submitResponse without a password', () => {
 			submitResponse(db, null, EVENT, { name: 'Ada', available: [0], password: 'late' })
 		).rejects.toThrow(InvalidInput);
 		expect(responseAt(ada)).not.toHaveProperty('salt');
+		expect(secretAt(ada)).toBeUndefined();
+		// Nor when it's an account taking over a name nobody has claimed: the name gets the account,
+		// and no password.
+		await expect(
+			submitResponse(db, user, EVENT, { name: 'Ada', available: [900], password: 'late' })
+		).rejects.toThrow(/only be set when a name is first added/);
+		expect(responseAt(ada)).toMatchObject({ uid: null, available: [0] });
+		expect(responseAt(ada)).not.toHaveProperty('salt');
+		expect(secretAt(ada)).toBeUndefined();
 	});
 });
 

@@ -11,7 +11,7 @@ import type { PeopleGroup, Role, Roles } from '$lib/types';
 /*
  * What a signed-in user keeps in Firestore:
  *
- *   users/{uid}                    UserSettings: theme and heatmap palette
+ *   users/{uid}                    UserSettings: theme, and whether they've seen the tour
  *   users/{uid}/events/{eventId}   UserEventData: one document per event they've opened, holding
  *                                  its setup (roles, length, timezone, ...), their groups for it,
  *                                  and its entry in their recent events
@@ -25,6 +25,8 @@ export type ThemePref = (typeof THEMES)[number];
 
 export interface UserSettings {
 	theme?: ThemePref;
+	/** Set once the tour has been taken or turned down, so it isn't offered again. */
+	toured?: true;
 }
 
 /** Everyone's times as of the last visit, as fingerprints (see `snapshot` in analysis/changes). */
@@ -76,6 +78,7 @@ export const readSettings = (raw: unknown): UserSettings => {
 	const settings: UserSettings = {};
 	const theme = oneOf(THEMES, raw.theme);
 	if (theme) settings.theme = theme;
+	if (raw.toured === true) settings.toured = true;
 	return settings;
 };
 

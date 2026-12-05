@@ -4,7 +4,9 @@
 	import Search from '@lucide/svelte/icons/search';
 	import History from '@lucide/svelte/icons/history';
 	import X from '@lucide/svelte/icons/x';
+	import { page } from '$app/state';
 	import { splitSignIns } from '$lib/analysis/signIns';
+	import { inviteLink } from '$lib/share/invite';
 	import { buildReminder } from '$lib/share/reminder';
 	import { app } from '$lib/state/app.svelte';
 	import { groups, membersIn } from '$lib/state/groups.svelte';
@@ -51,6 +53,11 @@
 		return c;
 	});
 	const customized = $derived(people.some((p) => app.roleOf(p.id) !== 'required'));
+	/**
+	 * Nobody to group, select or search yet. Saved groups still show, so they can be opened and
+	 * deleted, but a brand new event doesn't lead with controls for people who aren't there.
+	 */
+	const nobody = $derived(!people.length && !groups.items.length);
 
 	const names = $derived(new Map(people.map((p) => [p.id, p.name])));
 	const added = $derived(new Set(app.changes.added));
@@ -142,6 +149,7 @@
 	note={summary}
 	{startOpen}
 	collapsible={!layout.sideColumn}
+	tour="people"
 >
 	{#snippet actions()}
 		{#if customized}
@@ -200,7 +208,9 @@
 		{/if}
 	</div> -->
 
-	<GroupBar {people} />
+	{#if !nobody}
+		<GroupBar {people} />
+	{/if}
 
 	{#if people.length > 8}
 		<div class="relative px-4 pt-2">
@@ -240,7 +250,7 @@
 					{membersIn(editing, people).length} of {people.length} in {editing.name}
 				</span>
 			</div>
-		{:else}
+		{:else if !nobody}
 			<SelectionBar {people} {visible} />
 		{/if}
 	</div>
@@ -255,7 +265,9 @@
 			<!-- Dimmed when skipped, left out of a view of just the selected people, or outside the group
 			     being edited. -->
 			{@const dim = editing ? !selected : role === 'skip' || (app.onlySelected && !selected)}
+			<!-- The tour points at the first person to show what a role is, while roles are showing. -->
 			<li
+				data-tour={index === 0 && !editing ? 'person' : undefined}
 				class="group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors {pinned
 					? 'bg-accent-soft/40 ring-1 ring-accent-strong ring-inset'
 					: selected
@@ -345,7 +357,8 @@
 				{:else if app.group}
 					No one in {app.group.name} is in this event anymore.
 				{:else}
-					No one has marked any times yet.
+					No one has added times yet. They’ll be listed here, where you can mark who has to be
+					there.
 				{/if}
 			</li>
 		{/each}
@@ -356,12 +369,22 @@
 			{#if signIns.waiting.length}
 				<div class="flex items-start gap-2">
 					<p class="min-w-0 flex-1 text-fg-2">
-						<span class="font-medium text-fg">Signed in without adding times:</span>
+						<span class="font-medium text-fg"
+							>{app.event?.source === 'thentomeet' ? 'Joined' : 'Signed in'} without adding times:</span
+						>
 						{signIns.waiting.map((p) => p.name).join(', ')}
 					</p>
 					<button
 						class="btn btn-secondary btn-sm shrink-0"
-						onclick={() => copyText(buildReminder(app.event!, signIns.waiting), 'Reminder copied')}
+						onclick={() =>
+							copyText(
+								buildReminder(
+									app.event!,
+									signIns.waiting,
+									inviteLink(page.url.origin, app.event!.id)
+								),
+								'Reminder copied'
+							)}
 						title="Copy a message asking them to add their times"
 					>
 						<MessageSquare class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />

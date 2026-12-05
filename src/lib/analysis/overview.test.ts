@@ -112,16 +112,36 @@ describe('buildOverview', () => {
 		expect(overviewOf(crowd).heat).toEqual([{ day: '2026-10-12', hours: '1' }]);
 	});
 
-	it('averages the slots within an hour', () => {
-		const halves: W2MEvent = {
+	it('shades an hour by what holds for at least half of it, never a blend of its slots', () => {
+		const quarters = (free: number[][]): W2MEvent => ({
 			...twoDays,
-			slotSeconds: 1800,
-			slots: [
-				{ time: at('2026-10-12T09:00:00Z'), available: [1, 2] },
-				{ time: at('2026-10-12T09:30:00Z'), available: [] }
-			]
+			slotSeconds: 900,
+			slots: free.map((available, i) => ({
+				time: at('2026-10-12T09:00:00Z') + i * 900,
+				available
+			}))
+		});
+		const hours = (free: number[][]) => overviewOf(quarters(free)).heat[0].hours;
+		// Everyone free for half the hour is an hour everyone can make, not one half of them can.
+		expect(hours([[1, 2], [1, 2], [], []])).toBe('9');
+		expect(hours([[1, 2], [], [], []])).toBe('0');
+		// One of the two free throughout, both for a quarter of it.
+		expect(hours([[1, 2], [1], [1], [1]])).toBe('5');
+	});
+
+	it("gives one person's times only the full and empty shades", () => {
+		const solo: W2MEvent = {
+			...twoDays,
+			slotSeconds: 900,
+			people: [{ id: 1, name: 'Ana' }],
+			noTimes: [],
+			// Free 9:00 to 10:30 of a poll that runs 9 to 12.
+			slots: Array.from({ length: 12 }, (_, i) => ({
+				time: at('2026-10-12T09:00:00Z') + i * 900,
+				available: i < 6 ? [1] : []
+			}))
 		};
-		expect(overviewOf(halves).heat).toEqual([{ day: '2026-10-12', hours: '5' }]);
+		expect(overviewOf(solo).heat).toEqual([{ day: '2026-10-12', hours: '990' }]);
 	});
 
 	it('keeps the top shade for everyone free the whole hour', () => {

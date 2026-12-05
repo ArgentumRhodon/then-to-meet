@@ -13,6 +13,12 @@ describe('readSettings', () => {
 		expect(readSettings({ theme: 'light', heat: 'tritanopia' })).toEqual({ theme: 'light' });
 	});
 
+	it('remembers that the tour was seen, and only a plain yes counts', () => {
+		expect(readSettings({ theme: 'dark', toured: true })).toEqual({ theme: 'dark', toured: true });
+		expect(readSettings({ toured: 'yes' })).toEqual({});
+		expect(readSettings({ toured: false })).toEqual({});
+	});
+
 	it('drops anything else, and survives junk', () => {
 		expect(readSettings({ theme: 'neon', heat: 3, extra: true })).toEqual({});
 		expect(readSettings(null)).toEqual({});

@@ -1,6 +1,7 @@
 import {
 	collection,
 	deleteDoc,
+	deleteField,
 	doc,
 	getDoc,
 	getDocs,
@@ -9,16 +10,9 @@ import {
 	writeBatch
 } from 'firebase/firestore';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-	addPassword,
-	changePassword,
-	deleteEntry,
-	deleteEvent,
-	removePassword,
-	setAdmin
-} from '$lib/events/manage';
+import { changePassword, deleteEntry, deleteEvent, setAdmin } from '$lib/events/manage';
 import { InvalidInput, PasswordRequired, responseKey, WrongPassword } from '$lib/events/model';
-import { deriveSecret, newNonce, newSalt, proofFor, REMOVE } from '$lib/events/password';
+import { deriveSecret, newNonce, newSalt, proofFor } from '$lib/events/password';
 import { createEvent, loadNativeEvent, submitResponse } from '$lib/events/store';
 import {
 	client,
@@ -309,179 +303,169 @@ describe('changing a password', () => {
 	});
 });
 
+/*
+ * A password stays on its entry for as long as the entry is there. It can be changed, but not taken
+ * off, even by someone who knows it: an unlocked name can never be locked again (see the next
+ * block), so there is nothing to offer in its place. There is no store function for it, so these
+ * send what one used to: the salt and nonce dropped, a proof bound to the word "remove", and the
+ * secret deleted, in one write.
+ */
 describe('removing a password', () => {
 	const PW = 'old-password';
 
-	it('unlocks the entry for anyone to edit, and its secret is gone', async () => {
-		const { id } = await owned();
-		const ada = await join(id, 'Ada', { password: PW });
-		await removePassword(ada.db, id, 'Ada', PW);
+	const unlock = async (c: Client, id: string, password: string, last = 'remove') => {
+		const current = (await getDoc(refs(c, id).response)).data()!;
+		const secret = await deriveSecret(password, current.salt);
+		const batch = writeBatch(c.db);
+		batch.update(refs(c, id).response, {
+			salt: deleteField(),
+			nonce: deleteField(),
+			proof: await proofFor(secret, current.nonce, last)
+		});
+		batch.delete(refs(c, id).secret);
+		return batch.commit();
+	};
 
-		const entry = (await getDoc(refs(ada, id).response)).data()!;
-		expect(entry).not.toHaveProperty('salt');
-		expect(entry).not.toHaveProperty('nonce');
-		const stranger = await client(false);
-		await submitResponse(stranger.db, null, id, { name: 'Ada', available: [SLOTS[3]] });
-		expect((await loadNativeEvent(stranger.db, id)).people[0]).not.toHaveProperty('locked');
+	const locked = async (c: Client, id: string) =>
+		expect((await getDoc(refs(c, id).response)).data()).toHaveProperty('salt');
+
+	it('is refused, even with the right password', async () => {
+		const { owner, id } = await owned();
+		const ada = await join(id, 'Ada', { password: PW });
+
+		expect(await denied(unlock(ada, id, PW))).toBe(true);
+		// Nor with the proof an ordinary change carries, for a nonce that then isn't kept.
+		expect(await denied(unlock(ada, id, PW, newNonce()))).toBe(true);
+		// The owner removes people, not passwords.
+		expect(await denied(unlock(owner, id, PW))).toBe(true);
+		await locked(ada, id);
+
+		// The same password still does everything else, so it wasn't the password that was refused.
+		await submitResponse(ada.db, null, id, { name: 'Ada', available: [SLOTS[2]], password: PW });
+		await changePassword(ada.db, id, 'Ada', PW, 'second');
+		expect(await denied(unlock(ada, id, 'second'))).toBe(true);
+		await locked(ada, id);
 	});
 
-	it('is refused for a wrong password', async () => {
+	it('is refused without the password, whatever is dropped', async () => {
 		const { id } = await owned();
-		const ada = await join(id, 'Ada', { password: PW });
-		await expect(removePassword(ada.db, id, 'Ada', 'nope')).rejects.toThrow(WrongPassword);
-		expect((await getDoc(refs(ada, id).response)).data()).toHaveProperty('salt');
+		await join(id, 'Ada', { password: PW });
+		const attacker = await client(false);
+		const { response, secret } = refs(attacker, id);
+
+		expect(await denied(unlock(attacker, id, 'guess'))).toBe(true);
+		const open = { personId: 1, name: 'Ada', uid: null, available: [], updatedAt: 1 };
+		const batch = writeBatch(attacker.db);
+		batch.set(response, open);
+		batch.delete(secret);
+		expect(await denied(batch.commit())).toBe(true);
+		expect(await denied(setDoc(response, open))).toBe(true);
+		// The secret alone, which would leave the entry locked with nothing to open it.
+		expect(await denied(deleteDoc(secret))).toBe(true);
+		await locked(attacker, id);
 	});
 
-	describe('attacks', () => {
-		it('cannot drop the lock without a proof', async () => {
-			const { id } = await owned();
-			await join(id, 'Ada', { password: PW });
-			const attacker = await client(false);
-			const batch = writeBatch(attacker.db);
-			const {
-				salt: _s,
-				nonce: _n,
-				...rest
-			} = {
-				salt: 1,
-				nonce: 1,
-				personId: 1,
-				name: 'Ada',
-				uid: null,
-				available: [],
-				updatedAt: 1
-			};
-			batch.set(refs(attacker, id).response, rest);
-			batch.delete(refs(attacker, id).secret);
-			expect(await denied(batch.commit())).toBe(true);
-		});
-
-		it('cannot drop the lock with a proof from the wrong password', async () => {
-			const { id } = await owned();
-			const ada = await join(id, 'Ada', { password: PW });
-			const current = (await getDoc(refs(ada, id).response)).data()!;
-			const guess = await deriveSecret('guess', current.salt);
-			const batch = writeBatch(ada.db);
-			batch.update(refs(ada, id).response, {
-				salt: (await import('firebase/firestore')).deleteField(),
-				nonce: (await import('firebase/firestore')).deleteField(),
-				proof: await proofFor(guess, current.nonce, REMOVE)
-			});
-			batch.delete(refs(ada, id).secret);
-			expect(await denied(batch.commit())).toBe(true);
-		});
-
-		it('cannot delete the secret alone, which would leave the entry locked forever', async () => {
-			const { id } = await owned();
-			await join(id, 'Ada', { password: PW });
-			const attacker = await client(false);
-			expect(await denied(deleteDoc(refs(attacker, id).secret))).toBe(true);
-		});
-
-		it('cannot reuse a change-of-password proof as a removal proof', async () => {
-			const { id } = await owned();
-			const ada = await join(id, 'Ada', { password: PW });
-			await changePassword(ada.db, id, 'Ada', PW, 'second');
-			const current = (await getDoc(refs(ada, id).response)).data()!;
-			const attacker = await client(false);
-			const batch = writeBatch(attacker.db);
-			batch.update(refs(attacker, id).response, {
-				salt: (await import('firebase/firestore')).deleteField(),
-				nonce: (await import('firebase/firestore')).deleteField(),
-				proof: current.proof
-			});
-			batch.delete(refs(attacker, id).secret);
-			expect(await denied(batch.commit())).toBe(true);
-		});
+	it('happens only when the owner or an admin removes the entry, which frees the name', async () => {
+		const { owner, id } = await owned();
+		await join(id, 'Ada', { password: PW });
+		await deleteEntry(owner.db, id, 'Ada');
+		const newcomer = await join(id, 'Ada');
+		expect((await getDoc(refs(newcomer, id).response)).data()).not.toHaveProperty('salt');
+		await submitResponse(newcomer.db, null, id, { name: 'Ada', available: [SLOTS[3]] });
 	});
 });
 
-describe('adding a password', () => {
-	const PW = 'first-password';
+/*
+ * A password is chosen when a name is first added, with its times, and at no other point: giving
+ * one to a name that's already there would let people lock names that aren't theirs. There is no
+ * store function for it any more, so these send what one would: a salt and nonce on the entry and
+ * its secret, in one write. Each refusal sits beside the same client changing the same entry's
+ * times, so it's the password that was refused and not the client.
+ */
+describe('adding a password to a name that is already there', () => {
+	const lock = (c: Client, id: string, name: string, extra: object = {}) => {
+		const batch = writeBatch(c.db);
+		batch.update(refs(c, id, name).response, { salt: newSalt(), nonce: newNonce(), ...extra });
+		batch.set(refs(c, id, name).secret, { secret: 'a'.repeat(64) });
+		return batch.commit();
+	};
 
-	it('locks a name that never had one, for a visitor with no account', async () => {
+	const edits = (c: Client, id: string, name: string) =>
+		submitResponse(c.db, c.user, id, { name, available: [SLOTS[1]] });
+
+	const unlocked = async (c: Client, id: string, name: string) =>
+		expect((await getDoc(refs(c, id, name).response)).data()).not.toHaveProperty('salt');
+
+	it('is refused for a name no account has claimed, whoever asks', async () => {
+		const { id } = await owned();
+		await join(id, 'Ada');
+		const signedOut = await client(false);
+		const account = await client();
+
+		expect(await denied(lock(signedOut, id, 'Ada'))).toBe(true);
+		expect(await denied(lock(account, id, 'Ada'))).toBe(true);
+		// Nor by an account taking the name over in the same write, which on its own is allowed.
+		expect(await denied(lock(account, id, 'Ada', { uid: account.user!.uid }))).toBe(true);
+		await unlocked(signedOut, id, 'Ada');
+
+		await edits(signedOut, id, 'Ada');
+		await edits(account, id, 'Ada');
+		// Having claimed it changes nothing.
+		expect((await getDoc(refs(account, id).response)).data()!.uid).toBe(account.user!.uid);
+		expect(await denied(lock(account, id, 'Ada'))).toBe(true);
+		await unlocked(account, id, 'Ada');
+	});
+
+	it('is refused for a name an account has claimed, that account included', async () => {
+		const { id } = await owned();
+		const member = await client();
+		await join(id, 'Ada', {}, member);
+
+		for (const who of [member, await client(), await client(false)]) {
+			expect(await denied(lock(who, id, 'Ada'))).toBe(true);
+		}
+		await unlocked(member, id, 'Ada');
+		await edits(member, id, 'Ada');
+	});
+
+	it('is refused for the owner and an admin too, on their own names and other people’s', async () => {
+		const { owner, id } = await owned();
+		const admin = await client();
+		await join(id, 'Cy', {}, admin);
+		await setAdmin(owner.db, id, admin.user!.uid, true);
+		await join(id, 'Ada');
+		await join(id, 'Me', {}, owner);
+
+		for (const manager of [owner, admin]) {
+			for (const name of ['Ada', 'Cy', 'Me']) {
+				expect(await denied(lock(manager, id, name))).toBe(true);
+			}
+			await edits(manager, id, 'Ada');
+		}
+		for (const name of ['Ada', 'Cy', 'Me']) await unlocked(owner, id, name);
+	});
+
+	it('leaves the app saying so, without asking the rules', async () => {
 		const { id } = await owned();
 		const ada = await join(id, 'Ada');
-		await addPassword(ada.db, id, 'Ada', PW);
-
-		const entry = (await getDoc(refs(ada, id).response)).data()!;
-		expect(entry.salt).toMatch(/^\d+\$[0-9a-f]{32}$/);
-		expect(entry).not.toHaveProperty('proof');
-		const stranger = await client(false);
-		const change = { name: 'Ada', available: [SLOTS[3]] };
-		await expect(submitResponse(stranger.db, null, id, change)).rejects.toThrow(PasswordRequired);
 		await expect(
-			submitResponse(stranger.db, null, id, { ...change, password: 'nope' })
-		).rejects.toThrow(WrongPassword);
-		await submitResponse(stranger.db, null, id, { ...change, password: PW });
-		expect((await loadNativeEvent(stranger.db, id)).people[0]).toMatchObject({ locked: true });
+			submitResponse(ada.db, null, id, { name: 'Ada', available: [], password: 'late' })
+		).rejects.toThrow(InvalidInput);
+		await unlocked(ada, id, 'Ada');
 	});
 
-	it('puts a password back on a name whose password was removed', async () => {
-		const { id } = await owned();
-		const ada = await join(id, 'Ada', { password: PW });
-		await removePassword(ada.db, id, 'Ada', PW);
-		await addPassword(ada.db, id, 'Ada', 'second');
-
-		// The proof of the removal doesn't carry over; the new password starts like a new entry's.
-		expect((await getDoc(refs(ada, id).response)).data()).not.toHaveProperty('proof');
-		const change = { name: 'Ada', available: [SLOTS[1]] };
-		await expect(submitResponse(ada.db, null, id, { ...change, password: PW })).rejects.toThrow(
-			WrongPassword
-		);
-		await submitResponse(ada.db, null, id, { ...change, password: 'second' });
-		// And it changes and goes like any other.
-		await changePassword(ada.db, id, 'Ada', 'second', 'third');
-		await removePassword(ada.db, id, 'Ada', 'third');
-		await addPassword(ada.db, id, 'Ada', 'fourth');
-		await submitResponse(ada.db, null, id, { ...change, password: 'fourth' });
-	});
-
-	it('is refused for a name that has one, one that is not there, and a password that is no good', async () => {
-		const { id } = await owned();
-		const ada = await join(id, 'Ada', { password: PW });
-		await join(id, 'Bo');
-		await expect(addPassword(ada.db, id, 'Ada', 'x')).rejects.toThrow(InvalidInput);
-		await expect(addPassword(ada.db, id, 'Nobody', 'x')).rejects.toThrow(InvalidInput);
-		await expect(addPassword(ada.db, id, 'Bo', '')).rejects.toThrow(InvalidInput);
-		await expect(addPassword(ada.db, id, 'Bo', 'x'.repeat(101))).rejects.toThrow(InvalidInput);
-		expect((await getDoc(refs(ada, id, 'Bo').response)).data()).not.toHaveProperty('salt');
-		// Ada's own password is still the one it was.
-		await submitResponse(ada.db, null, id, { name: 'Ada', available: [SLOTS[1]], password: PW });
-	});
-
-	describe('for a name an account has claimed', () => {
-		const claimed = async () => {
-			const { owner, id } = await owned();
-			const member = await client();
-			await join(id, 'Ada', {}, member);
-			return { owner, id, member };
-		};
-
-		it('is for that account, and no one else', async () => {
-			const { id, member } = await claimed();
-			const signedOut = await client(false);
-			const otherAccount = await client();
-			for (const stranger of [signedOut, otherAccount]) {
-				expect(await denied(addPassword(stranger.db, id, 'Ada', 'nope'))).toBe(true);
-			}
-			expect((await getDoc(refs(member, id).response)).data()).not.toHaveProperty('salt');
-
-			await addPassword(member.db, id, 'Ada', PW);
-			expect((await getDoc(refs(member, id).response)).data()).toHaveProperty('salt');
-		});
-
-		it('is also for the owner and an admin', async () => {
-			const { owner, id } = await claimed();
-			await addPassword(owner.db, id, 'Ada', PW);
-			expect((await getDoc(refs(owner, id).response)).data()).toHaveProperty('salt');
-
-			const admin = await client();
-			await join(id, 'Cy', {}, admin);
-			await setAdmin(owner.db, id, admin.user!.uid, true);
-			await join(id, 'Bo', {}, await client());
-			await addPassword(admin.db, id, 'Bo', PW);
-			expect((await getDoc(refs(owner, id, 'Bo').response)).data()).toHaveProperty('salt');
+	it('still works for a name removed and added again, which is a new entry', async () => {
+		const { owner, id } = await owned();
+		await join(id, 'Ada');
+		await deleteEntry(owner.db, id, 'Ada');
+		const again = await join(id, 'Ada', { password: 'fresh' });
+		await expect(
+			submitResponse(again.db, null, id, { name: 'Ada', available: [SLOTS[2]] })
+		).rejects.toThrow(PasswordRequired);
+		await submitResponse(again.db, null, id, {
+			name: 'Ada',
+			available: [SLOTS[2]],
+			password: 'fresh'
 		});
 	});
 });

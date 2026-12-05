@@ -44,6 +44,7 @@
 		onclick={() => (open = !open)}
 		aria-haspopup="menu"
 		aria-expanded={open}
+		data-tour="share"
 	>
 		<Share2 class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />
 		Share

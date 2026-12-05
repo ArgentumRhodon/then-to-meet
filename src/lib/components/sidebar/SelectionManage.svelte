@@ -42,16 +42,13 @@
 		!!adminCandidate?.uid && !!app.event?.adminUids?.includes(adminCandidate.uid)
 	);
 	/**
-	 * One person, whose password can be dealt with: one that has it can change or remove it, by
-	 * whoever knows it, and one that doesn't can be given one, by anyone for a name no account has
-	 * claimed, and otherwise by that account or the event's owner and admins.
+	 * One person who has a password, which whoever knows it can change (not take off). A name
+	 * without one has nothing here: a password is only set when a name is first added (Add your
+	 * times), so nobody can lock a name that isn't theirs.
 	 */
-	const passwordPerson = $derived.by(() => {
-		if (!native || !app.event || selectedPeople.length !== 1) return null;
-		const [person] = selectedPeople;
-		if (person.locked || !person.uid) return person;
-		return person.uid === accounts.user?.uid || accounts.manages(app.event) ? person : null;
-	});
+	const passwordPerson = $derived(
+		native && selectedPeople.length === 1 && selectedPeople[0].locked ? selectedPeople[0] : null
+	);
 
 	const label = (people: Person[]) =>
 		people.length === 1 ? people[0].name : `${people.length} people`;
@@ -92,12 +89,10 @@
 				<button
 					class="btn btn-secondary btn-sm w-full"
 					onclick={() => (passwordFor = passwordPerson)}
-					title={passwordPerson.locked
-						? `Change or remove ${passwordPerson.name}’s password`
-						: `Add a password to ${passwordPerson.name}`}
+					title="Change {passwordPerson.name}’s password"
 				>
 					<KeyRound class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />
-					{passwordPerson.locked ? 'Password…' : 'Add password…'}
+					Password…
 				</button>
 			{/if}
 			{#if adminCandidate}

@@ -254,26 +254,6 @@ class Accounts {
 		}
 	}
 
-	/** Gives an entry that has no password one. */
-	async addPassword(eventId: string, name: string, password: string): Promise<void> {
-		try {
-			const { db, addPassword } = await manage();
-			await addPassword(db, eventId, name, password);
-		} catch (e) {
-			throw explain(e, 'add a password to this name');
-		}
-	}
-
-	/** Takes the password off an entry; takes the current one. */
-	async removePassword(eventId: string, name: string, current: string): Promise<void> {
-		try {
-			const { db, removePassword } = await manage();
-			await removePassword(db, eventId, name, current);
-		} catch (e) {
-			throw explain(e, 'remove the password');
-		}
-	}
-
 	/** Brings an imported event up to date with its When2Meet poll (see `planResync`). */
 	async resyncWhen2Meet(eventId: string, poll: W2MEvent): Promise<ResyncReport> {
 		try {

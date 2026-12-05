@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { closeEvent } from '$lib/navigation';
 	import { app } from '$lib/state/app.svelte';
+	import { tour } from '$lib/state/tour.svelte';
 	import { isTyping } from '$lib/ui/keys';
 	import { layout } from '$lib/ui/layout.svelte';
 	import SettingsMenu from '$lib/ui/SettingsMenu.svelte';
@@ -10,6 +12,14 @@
 	import EventSwitcher from './sidebar/EventSwitcher.svelte';
 	import PeoplePanel from './sidebar/PeoplePanel.svelte';
 	import RespondCard from './sidebar/RespondCard.svelte';
+	import Tour from './tour/Tour.svelte';
+	import TourOffer from './tour/TourOffer.svelte';
+
+	// A tour started from the start page waits for its event (the demo) to be on screen.
+	$effect(() => {
+		const id = app.event?.id;
+		if (id) untrack(() => tour.arrived(id));
+	});
 
 	/**
 	 * Escape anywhere backs out a step: the one-person view, then a pinned best time or the picked
@@ -39,6 +49,10 @@
 </a>
 
 <div class="workspace grid min-h-dvh lg:h-dvh lg:overflow-hidden">
+	<!-- First on the page, so a newcomer reads it before anything else. Its row is empty, and so
+	     takes no room, unless the tour is on offer. -->
+	<TourOffer class="[grid-area:offer]" />
+
 	<!-- Above the sidebar (z-10) so its menus open over it. -->
 	<div
 		class="relative z-30 flex min-h-14 flex-wrap items-center gap-2 border-b border-line bg-panel px-4 [grid-area:brand] lg:h-auto lg:border-r"
@@ -83,8 +97,10 @@
 		{/if}
 		<!-- Groups and filters belong to one event, so start fresh when the event changes. -->
 		{#key app.event?.id}
-			<!-- Without the heatmap, best times is the main view, so keep people folded away. -->
-			<PeoplePanel startOpen={layout.showHeatmap} />
+			<!-- Without a column of their own, people sit above the results in the page, and a long
+			     list would push the heatmap and best times off the first screen. So they start folded
+			     (the header still says how many are required), on tablets as on phones. -->
+			<PeoplePanel startOpen={layout.sideColumn} />
 		{/key}
 	</aside>
 
@@ -99,7 +115,11 @@
 	>
 		<!-- Too narrow for the grid to read well: best times covers it instead. -->
 		{#if layout.showHeatmap}
-			<section class="min-h-0 lg:flex lg:h-full lg:flex-col" aria-label="Availability heatmap">
+			<section
+				class="min-h-0 lg:flex lg:h-full lg:flex-col"
+				aria-label="Availability heatmap"
+				data-tour="heatmap"
+			>
 				<Heatmap class="lg:flex-1" />
 			</section>
 		{/if}
@@ -126,21 +146,25 @@
 	{/if}
 </div>
 
+{#if tour.active}
+	<Tour />
+{/if}
+
 <style>
 	.workspace {
 		grid-template-columns: minmax(0, 1fr);
 		/* When everything is folded away and the page is shorter than the screen, the spare height
 		   goes to the last row, not spread across the bars above it. */
-		grid-template-rows: auto auto auto 1fr;
-		grid-template-areas: 'brand' 'header' 'side' 'main';
+		grid-template-rows: auto auto auto auto 1fr;
+		grid-template-areas: 'offer' 'brand' 'header' 'side' 'main';
 	}
 	@media (min-width: 64rem) {
 		.workspace {
 			/* Capped by the window too, so very large text can't squeeze the heatmap out. At the
 			   default size it's 23rem from 1024px up. */
 			grid-template-columns: min(23rem, 36vw) minmax(0, 1fr);
-			grid-template-rows: auto minmax(0, 1fr);
-			grid-template-areas: 'brand header' 'side main';
+			grid-template-rows: auto auto minmax(0, 1fr);
+			grid-template-areas: 'offer offer' 'brand header' 'side main';
 		}
 	}
 	.loading-bar {

@@ -24,6 +24,18 @@ describe('buildReminder', () => {
 		expect(text).toMatch(/Could you add yours\? https:\/\/www\.when2meet\.com\/\?123-abc$/);
 	});
 
+	it('sends people to ThenToMeet for one of its own events', () => {
+		const own: W2MEvent = { ...event('AbCdEfGhIjKlMnOpQrSt'), source: 'thentomeet' };
+		const text = buildReminder(
+			own,
+			[{ id: 1, name: 'Carrie' }],
+			'https://thentomeet.example/?e=AbCdEfGhIjKlMnOpQrSt'
+		);
+		expect(text).toMatch(/^Hi Carrie! You joined “Team sync” but haven’t marked any times yet\./);
+		expect(text).toMatch(/https:\/\/thentomeet\.example\/\?e=AbCdEfGhIjKlMnOpQrSt$/);
+		expect(text).not.toMatch(/when2meet/i);
+	});
+
 	it('leaves the link off the demo, which has no real poll', () => {
 		const text = buildReminder(event('demo'), [{ id: 1, name: 'Guest' }]);
 		expect(text).toMatch(/^Hi Guest!/);

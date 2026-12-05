@@ -5,9 +5,16 @@ change/removal, the emulator rules tests) are committed. The latest round, uncom
 availability picker's touch mode and sticky headers, **Update from When2Meet**, **Transfer
 ownership**, stale recents, **abuse limits** and **lower read costs**.
 
-> **2026-10-06 round (uncommitted): `firestore.rules` changed once more, so redeploy it** (adding a
-> password to an entry that has none; see "Passwords"). The client works against the old rules for
-> everything except **Add password…**, which the old rules refuse. The same round also: draws the
+> **2026-12-05 (uncommitted): `firestore.rules` changed, so redeploy it.** A password is now chosen
+> only when a name is first added (Add your times) and can only be changed after that:
+> **Add password…** / `addPassword` and **Remove the password** / `removePassword` are gone, and
+> the rules refuse giving a password to an entry that's already there, or taking one off, for
+> everyone (see "Passwords"). The new client works against the old rules, but until the new ones
+> are deployed the old ones still let someone lock a passwordless name (or unlock their own) by
+> writing to Firestore directly.
+>
+> **2026-10-06 round: `firestore.rules` changed once more** (adding a password to an entry that
+> has none, which the 2026-12-05 round above took out again). The same round also: draws the
 > heatmap and the picker's rows in proportion to the slot length (a 15-minute slot is the old row
 > height, 30 minutes twice that, an hour four times; `Grid.slotSeconds`), puts the create page's
 > time selects beside the calendar from the `sm` breakpoint up, makes the days of the week
@@ -43,13 +50,21 @@ Auth + Firestore, **without ever breaking the When2Meet path**.
 2. **Rules emulate When2Meet.** An event's link is all anyone needs: anyone can read, add themselves
    by name (no account), and edit anyone's times by entering their name. An account is only needed to
    create an event (which makes you its owner) and for "your events".
-3. **Optional per-entry passwords**, set when an entry is created, like When2Meet.
+3. **Optional per-entry passwords**, set when an entry is created, like When2Meet, **and only
+   then**. An "Add password…" action for names without one existed from 2026-10-06 to 2026-12-05;
+   the user had it removed: "That invites people to lock names that aren't theirs. Let's save
+   passwords for time-entry only." Don't bring it back in any form (not for the account that
+   claimed the name, not for owners or admins). Since a removed password could then never be put
+   back, the user also had **removing** a password dropped the same day: a password can be
+   changed, and otherwise stays until the owner or an admin removes the entry.
 4. **Imports are per-user snapshots.** Importing a When2Meet poll gives _that user_ their own copy
    (ID = hash of uid + poll ID), idempotent per user. Importing never makes anyone else a participant.
    The user explicitly liked this.
 5. **No browser storage.** Theme, heatmap palette, recent events, per-event setup and groups live in
-   Firestore. Signed-out visitors keep state in memory for the visit only. No `localStorage`, except
-   that the first sign-in on a browser moves any older saved data into the account and clears it.
+   Firestore. Signed-out visitors keep state in memory for the visit only. No `localStorage`, with
+   two exceptions: the first sign-in on a browser moves any older saved data into the account and
+   clears it, and `ttm:toured` marks that the tour was taken or declined in this browser (the user
+   asked for this one, 2026-12-05; see "Tour").
 6. Look and feel decisions from earlier work are in the memory file `thentomeet-v2-direction.md`
    (dark default, rocket palette, etc.). The heatmap follows the theme, with its own light palettes in `app.css`. Keep new UI consistent with them.
 7. The user approved installing a portable JDK (see "How to run") so the emulator can run here.
@@ -63,8 +78,7 @@ src/lib/events/          model.ts      Firestore doc types, toEvent (docs -> W2M
                                        parseNewEvent/parseName/parseResponse/parsePassword, errors
                          id.ts         native vs When2Meet ID helpers
                          store.ts      create / import / submitResponse / list / load / watchNativeEvent
-                         manage.ts     owner controls (deleteEvent, deleteEntry) and changePassword /
-                                       removePassword
+                         manage.ts     owner controls (deleteEvent, deleteEntry) and changePassword
                          password.ts   PBKDF2 secret + nonce/proof (see "Passwords")
                          slots.ts      buildSlots: dates/weekdays + hours -> slot times (DST-safe)
                          userModel.ts  validators for per-user data (settings, per-event prefs, groups)
@@ -138,19 +152,26 @@ response could be copied and replayed, so it's a challenge-response (`password.t
 - **Change:** one transaction updates the response (new salt, new nonce, proof from the OLD secret) and
   the secret (new value). The rules allow a salt change only with a valid proof AND a changed secret in
   the same write, and the secrets `update` rule independently requires a salt change plus that proof.
-- **Remove:** the response drops `salt`/`nonce` and keeps `proof = H(secret|nonce|'remove')`; the secret
-  is deleted in the same write (the secrets `delete` rule checks that proof).
-- **Add** (`addPassword`, added 2026-10-06 at the user's request, so a removed password can be set
-  again): an entry with no password gets a new salt and nonce (and no `proof`) and its secret is
-  created in the same write. Nothing can prove who is asking, so `mayLock()` in the rules lets anyone
-  lock an entry no account has claimed (`uid == null`), and only that account or the event's owner and
-  admins lock a claimed one. A stranger can still lock out an unclaimed (anonymous or imported) name;
-  the owner clears that by removing the entry. The secrets `create` rule accepts a secret for an
-  existing entry only if that entry has no salt before and has one (and no proof) after.
+- **Remove: not possible** (decision 3; `removePassword`, its `'remove'` proof and the rules
+  branches for it were taken out 2026-12-05). No response `update` goes from a salt to no salt, and
+  only the owner and admins can delete a secret, which `deleteEntry` does along with the entry.
+  Entries whose password was removed before then still hold the removal's `proof` with no salt;
+  they're ordinary passwordless entries and the rules treat them as such.
+- **Set: only with a new entry** (`submitResponse`, the Add-your-times dialog). The response `create`
+  rule wants the secret in the same write, and the secrets `create` rule wants an entry that didn't
+  exist before the write and has a salt after it. There is **no way to give a password to an entry
+  that's already there** (decision 3): the response `update` rule has no branch that goes from no
+  salt to a salt, whoever asks (a visitor, the account that claimed the name, the owner, an admin),
+  and `submitResponse` refuses a password for an existing passwordless name with `InvalidInput`
+  before asking the rules. Consequences, all intended: an imported person's name can't be locked,
+  and the only route to a password for a name that has none (or to none for a name that has one)
+  is the owner or an admin removing the entry and the person adding it again.
 - Owners can delete an entry together with its secret (`deleteEntry` does both), which frees the name.
-- UI: **Password…** / **Add password…** (selection card, one person selected) opens `PasswordDialog`;
-  for a locked name it takes the current password and either a new one or "remove", for an unlocked
-  one it takes just a new one. Every password field is a `PasswordInput` with a show/hide eye button.
+- UI: **Password…** (selection card, one person selected who has a password; nothing shows for a
+  name without one) opens `PasswordDialog`, which takes the current password and a new one, and
+  nothing else. In `RespondDialog` the password field is optional for a new name, required for a
+  locked one, and disabled for an existing name without one. Every password field is a
+  `PasswordInput` with a show/hide eye button.
 - The proof format must match between `password.ts` and the rules exactly. `rules-tests/` proves it.
 
 ## Per-user data writes
@@ -169,7 +190,7 @@ failed. The gate matters: a default saved before the migration would overwrite m
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
 npm test             # 333 pass, 2 skipped (live When2Meet tests)
-npm run test:rules   # 148 emulator tests (needs Java on PATH; see below)
+npm run test:rules   # 145 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
                           # into the console. After editing firestore.rules, REDEPLOY.
@@ -316,12 +337,59 @@ get the intro (`Landing.svelte` decides, and shows placeholders while a signed-i
 - When2Meet polls have no live counts (reading them means scraping When2Meet), so their cards are as
   of the last visit. Events opened before this shipped show a placeholder until opened again.
 
+## UX round (2026-12-02, no rules or data change)
+
+- **No responses is a state of its own.** An event nobody has answered used to fall through to the
+  nearest branch everywhere: best times said "Everyone is skipped", the heatmap showed a `0 … 0
+available` legend over a blank grid, and People led with group and selection controls for nobody.
+  Now `components/main/NoResponses.svelte` says so and hands over the link (`share/invite.ts`:
+  the bare `/?e=<id>`, none of the sharer's setup). It sits over the empty grid where the heatmap
+  shows, and in Best times where it doesn't. A When2Meet poll gets "Open on When2Meet" instead.
+- **Create form.** The submit button was `disabled` with no reason when only the name was missing.
+  It's `aria-disabled` now; `missing` in `routes/new/+page.svelte` names what's left (name, days,
+  hours) and a press moves focus there. The form is `novalidate`: `create` does the checking.
+- **Others' times while adding yours.** `AvailabilityPicker` takes `others` (counts per slot, minus
+  whoever is being edited) and draws the heatmap's color as a bar down each cell's left edge. The
+  cell states only set `background-color`, which is what leaves the bar (a background image) alone.
+- **People start folded below `lg`**, tablets included (`startOpen={layout.sideColumn}`), so the
+  heatmap and best times lead wherever People has no column of its own.
+- **Copy reminder** on a ThenToMeet event used to say "on When2Meet" and link
+  `when2meet.com/?<native id>`. `buildReminder` takes the event's own link for those.
+- The header's dot before the timezone is hidden when the timezone wraps to its own line
+  (`zoneShift` in `EventHeader`; it's drawn shifted rather than laid out, so it can't flicker).
+- The start page's "Create your own" text link is a "Create an event" button.
+
+## Tour (2026-12-05, no rules change)
+
+A walkthrough of an open event: the page dims but for the part a step is about, with a card beside
+it (Next / Back / Esc, arrow keys).
+
+- **Offered, not forced.** `components/tour/TourOffer.svelte` is a banner across the top of an open
+  event (the workspace grid's `offer` row, empty otherwise) for anyone who hasn't taken or declined
+  it. It was a card in the bottom corner first; the user found that too easy to miss. It never
+  starts by itself: most visitors open a link to add their times. **Settings → Take the tour**
+  replays it; from the start page that opens the demo event first (`tour.start` / `tour.arrived`).
+- **"Seen" is kept in two places, and either is enough.** The account: `users/{uid}.toured`
+  (`readSettings`), loaded in `syncAccount` → `tour.settle`. The browser: `localStorage`
+  `ttm:toured` (`state/tourMemory.ts`), so someone who never signs in is asked once, not every
+  visit. Each catches the other up in `settle`. The legacy migration doesn't touch the key.
+- **Steps** are data in `ui/tour.ts` (`STEPS`), each naming a `data-tour` attribute in the page
+  (`respond`, `person`, `groups`, `heatmap`, `length`, `results`, `share`). A step whose target
+  isn't on screen is left out (no heatmap on a phone, no "add your times" on a When2Meet poll), and
+  where two copies exist for different layouts the visible one is used. To add a step, add the
+  attribute and an entry. `Section`'s `tour` prop marks its fold button (`data-tour-toggle`) so the
+  tour can open People on narrow screens; it folds it back when it ends.
+- `components/tour/Tour.svelte` is a full-window modal `<dialog>` (focus stays in the card, the page
+  is inert, Escape ends it, and Workspace's own Escape handling already steps aside for an open
+  dialog). It re-measures the target every frame, so scrolling, resizing and live updates are
+  followed. `highlight` and `place` in `ui/tour.ts` are pure and tested (`tour.test.ts`).
+
 ## Where else the context lives
 
 - `README.md`: "Accounts and Firebase" section (data model, setup, creating events, passwords, owner
   controls) and "Checks" (rules tests).
 - Claude memory (project): `thentomeet-firebase-accounts.md`, `thentomeet-v2-direction.md`,
   `feedback-windows-line-endings.md`.
-- Tests worth reading first: `rules-tests/passwords.test.ts` and `manage.test.ts` (attacks and the
-  change/removal flows), `src/lib/events/store.submit.test.ts` (join/edit/password flows against a
+- Tests worth reading first: `rules-tests/passwords.test.ts` and `manage.test.ts` (attacks, the
+  change flow, and adding or removing a password being refused), `src/lib/events/store.submit.test.ts` (join/edit/password flows against a
   fake), `src/lib/state/app.live.test.ts` (live updates), `migrate.test.ts`, `userData.test.ts`.

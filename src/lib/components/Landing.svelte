@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Share from '@lucide/svelte/icons/share';
 	import ListOrdered from '@lucide/svelte/icons/list-ordered';
 	import UserCheck from '@lucide/svelte/icons/user-check';
@@ -66,8 +67,13 @@
 					Find the time that actually works
 				</h1>
 				<p class="mt-4 text-base text-pretty text-fg-2">
-					Paste a When2Meet link to choose who’s required, rank the best meeting times, and share
-					the result.
+					{#if accounts.enabled}
+						Paste a When2Meet link or create an event of your own, then choose who’s required, rank
+						the best meeting times, and share the result.
+					{:else}
+						Paste a When2Meet link to choose who’s required, rank the best meeting times, and share
+						the result.
+					{/if}
 				</p>
 			</div>
 
@@ -82,24 +88,27 @@
 						<span>{app.error}</span>
 					</div>
 				{/if}
-				<p class="mt-3 text-center text-sm text-fg-2">
-					No link handy?
+				<!-- Starting an event is the other way in, so it's a button of its own rather than a link
+				     in the small print. The demo stays a link: it's a look around, not a way to start. -->
+				<div
+					class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-fg-2"
+				>
+					{#if accounts.enabled}
+						<span>No poll yet?</span>
+						<a class="btn btn-secondary" href="/new">
+							<Plus class="size-4 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
+							Create an event
+						</a>
+					{:else}
+						<span>No link handy?</span>
+					{/if}
 					<button
 						class="font-medium text-accent-fg underline underline-offset-4 pointer-coarse:py-2"
 						onclick={() => openEvent(DEMO_ID)}
 					>
-						Try a demo event
+						{accounts.enabled ? 'or try a demo event' : 'Try a demo event'}
 					</button>
-					{#if accounts.enabled}
-						<span class="mx-1 text-fg-2" aria-hidden="true">·</span>
-						<a
-							class="font-medium text-accent-fg underline underline-offset-4 pointer-coarse:py-2"
-							href="/new"
-						>
-							Create your own
-						</a>
-					{/if}
-				</p>
+				</div>
 			</div>
 
 			<section class="mt-16 grid gap-4 sm:grid-cols-3" aria-labelledby="features-heading">

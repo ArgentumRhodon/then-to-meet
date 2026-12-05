@@ -6,6 +6,7 @@
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { formatZone } from '$lib/analysis/format';
+	import { heatColor } from '$lib/ui/heat';
 	import PasswordInput from '$lib/ui/PasswordInput.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
 	import AvailabilityPicker from './AvailabilityPicker.svelte';
@@ -34,6 +35,28 @@
 	const existing = $derived(
 		key ? [...event.people, ...event.noTimes].find((p) => responseKey(p.name) === key) : undefined
 	);
+
+	/**
+	 * Everyone else's times, to mark yours against. Whoever's being edited is left out, so the bar
+	 * beside a time never counts the marks being made on it.
+	 */
+	const others = $derived.by(() => {
+		const self = existing?.id;
+		const total = event.people.filter((p) => p.id !== self).length;
+		if (!total) return null;
+		return {
+			total,
+			counts: event.slots.map((slot) => slot.available.filter((id) => id !== self).length)
+		};
+	});
+	/** The scale the bars use, a step per person up to a handful. */
+	const scale = $derived.by(() => {
+		if (!others) return [];
+		const steps = Math.min(others.total, 5);
+		return Array.from({ length: steps }, (_, i) =>
+			heatColor(Math.round(((i + 1) / steps) * others.total), others.total)
+		);
+	});
 
 	const slotsOf = (personId: number): Set<number> => {
 		const slots = new Set<number>();
@@ -171,10 +194,11 @@
 						{:else if existing?.locked}
 							This name has a password. Enter it to change their times.
 						{:else if existing}
-							This name doesn’t have a password.
+							This name doesn’t have a password. One can only be set when a name is first added.
 						{:else}
-							Keeps others from changing your times. Not your account password; others with access
-							to the event can’t see it, but don’t reuse one that matters.
+							Keeps others from changing your times, and can only be set now, with a new name. Not
+							your account password; others with access to the event can’t see it, but don’t reuse
+							one that matters.
 						{/if}
 					</p>
 				</div>
@@ -206,7 +230,25 @@
 						</button>
 					</span>
 				</div>
-				<AvailabilityPicker {grid} {selected} onchange={setSelected} />
+				{#if others}
+					<p class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
+						<span class="flex items-center gap-1.5" aria-hidden="true">
+							<span>0</span>
+							<span class="flex gap-0.5">
+								{#each scale as color, i (i)}
+									<span class="h-3 w-1.5 rounded-[2px]" style:background={color}></span>
+								{/each}
+							</span>
+							<span class="tabular">{others.total}</span>
+						</span>
+						<span>
+							{others.total === 1
+								? 'The bar beside each time shows when the other person is free.'
+								: `The bar beside each time shows how many of the ${others.total} others are free then.`}
+						</span>
+					</p>
+				{/if}
+				<AvailabilityPicker {grid} {selected} {others} onchange={setSelected} />
 			</div>
 		</div>
 

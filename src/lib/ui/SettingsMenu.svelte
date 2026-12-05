@@ -2,6 +2,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Compass from '@lucide/svelte/icons/compass';
 	import Globe from '@lucide/svelte/icons/globe';
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -14,6 +15,7 @@
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { theme, type ThemePref } from '$lib/state/theme.svelte';
+	import { tour } from '$lib/state/tour.svelte';
 	import { dismissable } from './dismissable';
 	import { keepInView } from './keepInView';
 	import { menu } from './menu';
@@ -55,6 +57,12 @@
 	const choose = (value: ThemePref) => {
 		theme.set(value);
 		close();
+	};
+
+	/** Runs the tour again, whether or not it's been seen. */
+	const takeTour = () => {
+		close();
+		tour.start();
 	};
 
 	/** Coming back from the timezone list lands on the item that opened it. */
@@ -205,6 +213,25 @@
 							</button>
 						</div>
 					{/if}
+					<div class="my-1 border-t border-line" role="separator"></div>
+					<div role="group" aria-labelledby="{id}-help">
+						<p id="{id}-help" class="eyebrow px-2.5 pt-1.5 pb-1">Help</p>
+						<button
+							class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+							role="menuitem"
+							onclick={takeTour}
+						>
+							<Compass class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
+							<span class="flex-1">
+								<span class="block text-13">Take the tour</span>
+								<span class="block text-11 text-fg-3">
+									{hasEvent
+										? 'A quick walkthrough of this page'
+										: 'A quick walkthrough, on a demo event'}
+								</span>
+							</span>
+						</button>
+					</div>
 				</div>
 			{/if}
 		</div>

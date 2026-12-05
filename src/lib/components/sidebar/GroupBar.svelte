@@ -69,7 +69,7 @@
 </script>
 
 <div class="px-4 pt-2">
-	<div class="flex flex-wrap gap-1.5" role="group" aria-label="Show a group">
+	<div class="flex flex-wrap gap-1.5" role="group" aria-label="Show a group" data-tour="groups">
 		<button
 			class={chip(!app.viewLabel)}
 			aria-pressed={!app.viewLabel}

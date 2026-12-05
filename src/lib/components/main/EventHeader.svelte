@@ -70,6 +70,31 @@
 		});
 	});
 
+	// The dot before the timezone joins it to the line it follows. When the timezone wraps to a line
+	// of its own, a leading dot joins it to nothing, so it's hidden there and the timezone is drawn
+	// where the dot was. Drawn, not laid out: giving the room back could let the timezone fit on the
+	// line above again, and it would flicker between the two.
+	let meta = $state<HTMLElement>();
+	let zoneShift = $state(0);
+	$effect(() => {
+		const line = meta;
+		if (!line) return;
+		const check = () => {
+			const first = line.firstElementChild as HTMLElement | null;
+			const zone = line.querySelector<HTMLElement>('[data-zone]');
+			if (!first || !zone || zone.children.length < 2) return void (zoneShift = 0);
+			const [dot, menu] = zone.children as unknown as HTMLElement[];
+			const wrapped = zone.offsetTop >= first.offsetTop + first.offsetHeight;
+			// Offsets are layout positions, so the shift itself doesn't feed back into them.
+			zoneShift = wrapped ? menu.offsetLeft - dot.offsetLeft : 0;
+		};
+		const watcher = new ResizeObserver(check);
+		watcher.observe(line);
+		for (const child of line.children) watcher.observe(child);
+		check();
+		return () => watcher.disconnect();
+	});
+
 	// Re-render the "updated" label every 30s so it stays honest.
 	let now = $state(Date.now());
 	$effect(() => {
@@ -149,7 +174,7 @@
 				</button>
 			</div>
 			<!-- Wraps rather than truncating, so the timezone (a button with a popup) is never cut off. -->
-			<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-13 text-fg-2">
+			<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-13 text-fg-2" bind:this={meta}>
 				<p>
 					{event.people.length}
 					{event.people.length === 1 ? 'person' : 'people'} responded · {range}
@@ -166,9 +191,14 @@
 				</p>
 				<!-- Weekly events have no timezone: everyone sees the same times. -->
 				{#if !event.weekly}
-					<!-- The dot wraps with the zone, so a line never ends on it. -->
-					<span class="inline-flex items-center gap-1.5">
-						<span aria-hidden="true">·</span>
+					<!-- The dot wraps with the zone, so a line never ends on it. Nor does one start with
+					     it: see zoneShift. -->
+					<span
+						class="relative inline-flex items-center gap-1.5"
+						data-zone
+						style:left={zoneShift ? `${-zoneShift}px` : undefined}
+					>
+						<span class={zoneShift ? 'invisible' : ''} aria-hidden="true">·</span>
 						<ZoneMenu />
 					</span>
 				{/if}

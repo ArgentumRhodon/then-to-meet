@@ -3,7 +3,6 @@ import {
 	arrayUnion,
 	collection,
 	deleteDoc,
-	deleteField,
 	doc,
 	getDoc,
 	getDocs,
@@ -28,12 +27,13 @@ import {
 	type ResyncReport
 } from './model';
 import type { W2MEvent } from '$lib/types';
-import { deriveSecret, MAX_PASSWORD, newNonce, newSalt, proofFor, REMOVE } from './password';
+import { deriveSecret, MAX_PASSWORD, newNonce, newSalt, proofFor } from './password';
 
 /*
  * What an event's owner and admins can do beyond the everyday (see store.ts; admins can do all of
  * it but delete the event, transfer it, or choose the admins), and what a person with a
- * password can do to it: change or remove it. All of it is enforced by firestore.rules; these
+ * password can do to it, which is change it (a password is only set when a name is first added,
+ * in store.ts, and is never added later or taken off). All of it is enforced by firestore.rules; these
  * just do the writes the rules expect, in the order and groupings they need.
  */
 
@@ -170,61 +170,6 @@ export const changePassword = async (
 		tx.update(secretRef(db, eventId, responseKey(name)), {
 			secret: await deriveSecret(next, salt)
 		});
-	});
-};
-
-/**
- * Takes the password off an entry, which takes the current one: the entry drops its salt and nonce
- * and keeps a proof of the removal, and the secret is deleted in the same write. After this, like
- * any entry without a password, it can be given one again (see `addPassword`).
- */
-export const removePassword = (
-	db: Firestore,
-	eventId: string,
-	name: string,
-	current: string
-): Promise<void> =>
-	withPassword(db, eventId, name, current, async (tx, entry, secret) => {
-		const key = responseKey(name);
-		tx.update(responseRef(db, eventId, key), {
-			salt: deleteField(),
-			nonce: deleteField(),
-			proof: await proofFor(secret, entry.nonce, REMOVE),
-			updatedAt: Date.now()
-		});
-		tx.delete(secretRef(db, eventId, key));
-	});
-
-/**
- * Gives an entry that has no password one: a new salt and nonce on the entry, and the secret
- * created in the same write. Nothing proves who is asking, since there's nothing to prove it with,
- * so the rules only let it be done by anyone for an entry no account has claimed, and for a
- * claimed one by that account or the event's owner and admins.
- */
-export const addPassword = async (
-	db: Firestore,
-	eventId: string,
-	name: string,
-	password: string
-): Promise<void> => {
-	checkNewPassword(password);
-	const key = responseKey(name);
-	await runTransaction(db, async (tx) => {
-		const snap = await tx.get(responseRef(db, eventId, key));
-		if (!snap.exists()) throw new InvalidInput('There is no one by that name in this event.');
-		if ((snap.data() as ResponseDoc).salt !== undefined) {
-			throw new InvalidInput('That name already has a password.');
-		}
-		const salt = newSalt();
-		tx.update(responseRef(db, eventId, key), {
-			salt,
-			nonce: newNonce(),
-			// An entry whose password was removed still holds the proof of that; a new password
-			// starts clean, like a new entry.
-			proof: deleteField(),
-			updatedAt: Date.now()
-		});
-		tx.set(secretRef(db, eventId, key), { secret: await deriveSecret(password, salt) });
 	});
 };
 

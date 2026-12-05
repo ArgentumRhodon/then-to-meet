@@ -6,7 +6,8 @@ import {
 	getDocs,
 	setDoc,
 	updateDoc,
-	writeBatch
+	writeBatch,
+	type WriteBatch
 } from 'firebase/firestore';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { PasswordRequired, responseKey, WrongPassword } from '$lib/events/model';
@@ -137,7 +138,7 @@ describe('setting a password', () => {
 		await attempt(clean);
 	});
 
-	it('can be added to a name that exists without one, but only as a salt, a nonce and a secret together', async () => {
+	it('cannot be added to someone else’s name that is already there without one', async () => {
 		const owner = await client();
 		const id = await createEvent(owner.db, owner.user!, newEvent);
 		const visitor = await client(false);
@@ -154,32 +155,56 @@ describe('setting a password', () => {
 			return batch.commit();
 		};
 
-		// A secret with nothing locking the entry, a salt with no secret behind it, or a salt with no
-		// nonce to go with it...
+		// The entry is open to this client, as any without a password is: its times change freely.
+		await updateDoc(response, { available: [SLOTS[1]] });
+
+		// A salt, a nonce and the secret in one write is how a password used to be added. It's
+		// refused, alone or along with new times, or with a proof...
+		expect(await denied(attempt(lock))).toBe(true);
+		expect(await denied(attempt({ ...lock, available: [SLOTS[2]] }))).toBe(true);
+		expect(await denied(attempt({ ...lock, proof: 'b'.repeat(64) }))).toBe(true);
+		// ...and so is each piece of it: the secret, the salt and nonce, or the salt.
 		expect(await denied(setDoc(secret, secretData))).toBe(true);
 		expect(await denied(updateDoc(response, lock))).toBe(true);
 		expect(await denied(attempt({ salt: lock.salt }))).toBe(true);
-		// ...a secret that isn't the right shape, or a salt that arrives with a proof, which only a
-		// change to a locked entry carries...
-		expect(await denied(attempt(lock, { secret: 'short' }))).toBe(true);
-		expect(await denied(attempt({ ...lock, proof: 'b'.repeat(64) }))).toBe(true);
-		expect(await entry(other, id)).not.toHaveProperty('salt');
 
-		// ...while the salt, nonce and secret together are what adding a password writes. The secret
-		// can't be read back, so it's shown to be there by a change that proves it.
-		await attempt(lock);
-		expect((await entry(other, id)).salt).toBe(lock.salt);
+		// The name is as it was, and still anyone's to edit.
+		expect(await entry(other, id)).not.toHaveProperty('salt');
+		await submitResponse(other.db, null, id, { name: 'Ada', available: [SLOTS[3]] });
+		expect((await entry(other, id)).available).toEqual([SLOTS[3]]);
+
+		// The same salt, nonce and secret go in with a name that is new, so what was refused is
+		// giving them to one that's already there.
+		const bo = refs(other, id, 'Bo');
+		await joinBatch(
+			other,
+			id,
+			responseKey('Bo'),
+			{ personId: 2, name: 'Bo', uid: null, available: [], updatedAt: 1, ...lock },
+			{ more: (batch) => batch.set(bo.secret, secretData) }
+		);
+		// The secret can't be read back, so it's shown to be there by a change that proves it.
 		const nonce = newNonce();
 		const proof = await proofFor(secretData.secret, lock.nonce, nonce);
-		await updateDoc(response, { available: [SLOTS[2]], nonce, proof });
-		expect((await entry(other, id)).available).toEqual([SLOTS[2]]);
+		await updateDoc(bo.response, { available: [SLOTS[2]], nonce, proof });
+		expect((await getDoc(bo.response)).data()!.available).toEqual([SLOTS[2]]);
 	});
 
-	it('cannot leave a secret behind for an entry that is not there', async () => {
+	it('cannot leave a secret behind for an entry that is not there, or one with no password', async () => {
 		const owner = await client();
 		const id = await createEvent(owner.db, owner.user!, newEvent);
 		const visitor = await client(false);
-		expect(await denied(setDoc(refs(visitor, id).secret, { secret: 'a'.repeat(64) }))).toBe(true);
+		const { secret } = refs(visitor, id);
+		const secretData = { secret: 'a'.repeat(64) };
+		expect(await denied(setDoc(secret, secretData))).toBe(true);
+
+		// A new entry without a salt has no password for a secret to be behind.
+		const open = { personId: 1, name: 'Ada', uid: null, available: [], updatedAt: 1 };
+		const withSecret = { more: (batch: WriteBatch) => batch.set(secret, secretData) };
+		expect(await denied(joinBatch(visitor, id, responseKey('Ada'), open, withSecret))).toBe(true);
+		// With one, the same write goes in.
+		const locked = { ...open, salt: newSalt(), nonce: newNonce() };
+		await joinBatch(visitor, id, responseKey('Ada'), locked, withSecret);
 	});
 });
 

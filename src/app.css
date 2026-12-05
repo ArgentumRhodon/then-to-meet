@@ -59,13 +59,15 @@
 /* The heatmap's ramp, by three stops (few, some, everyone free): ColorBrewer's YlGn, a
    colorblind-safe sequential ramp, by its lowest, middle and highest colors. Its lightness moves
    steadily from end to end, so lightness alone orders the cells for every kind of color vision;
-   v1's red-to-green was the pair color vision deficiency confuses most. Pale yellow to deep green
+   v1's red-to-green was the pair color vision deficiency confuses most. Light green to deep green
    on light; on dark it runs the other way, deep green to pale lime, so every step is still bolder
-   against the ground and "everyone free" stands out most. */
+   against the ground and "everyone free" stands out most. Each theme skips the end of YlGn nearest
+   its own ground: the palest yellows are as light as the light page, so a ramp starting there
+   spent its first steps on cells that all looked empty. */
 :root {
-	--heat-low: light-dark(#f7fcb9, #238443);
-	--heat-mid: light-dark(#78c679, #78c679);
-	--heat-high: light-dark(#238443, #d9f0a3);
+	--heat-low: light-dark(#addd8e, #238443);
+	--heat-mid: light-dark(#41ab5d, #78c679);
+	--heat-high: light-dark(#006837, #d9f0a3);
 }
 
 :root[data-theme='light'] {

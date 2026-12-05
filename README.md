@@ -1,4 +1,9 @@
-# ThenToMeet
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/brand/wordmark-on-dark.png" />
+    <img src="static/brand/wordmark-on-light.png" alt="ThenToMeet" width="480" />
+  </picture>
+</h1>
 
 A modern web application that helps groups find optimal meeting times by analyzing When2Meet scheduling polls.
 
@@ -17,8 +22,8 @@ Paste a When2Meet link and ThenToMeet turns the poll into answers:
 ## Tech Stack
 
 - **Frontend**: Svelte 5 (runes) + SvelteKit 2 with TypeScript
-- **Styling**: Tailwind CSS 4 with a small set of custom components; colors carry over v1's Skeleton "rocket" palette and red-to-green heatmap, which always renders dark (a framed panel in the light theme)
-- **Utilities**: Luxon (dates and timezones), Lucide icons, Inter
+- **Styling**: Tailwind CSS 4 with a small set of custom components; a neutral off-white and near-black theme (light and dark) whose one accent is taken from the green heatmap ramp, which follows the theme
+- **Utilities**: Luxon (dates and timezones), Lucide icons, IBM Plex Sans and Mono
 - **Preview images**: Satori and resvg, drawing the heatmap server-side
 - **Build and test**: Vite 8, Vitest
 
@@ -40,7 +45,10 @@ src/
 │   ├── share/                    # Share links, link previews, text summaries, calendar export
 │   ├── state/                    # App state, recent events, groups, theme
 │   ├── components/               # Sidebar, heatmap, and landing UI
-│   └── ui/                       # Small shared UI pieces
+│   └── ui/                       # Small shared UI pieces, and the logo (Wordmark.svelte, brand.ts)
+static/
+├── favicon.svg, favicon.png, apple-touch-icon.png   # The "to" mark
+└── brand/                        # Logo artwork (wordmarks for light and dark, the icon) and the default link preview image
 ```
 
 ## Accounts and Firebase

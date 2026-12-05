@@ -17,21 +17,18 @@
 
 {#if tour.offered}
 	<section
-		class="border-b border-line bg-accent-soft {className}"
+		class="border-b border-line bg-panel {className}"
 		aria-labelledby="{id}-title"
 		transition:slide={{ duration: prefersReducedMotion.current ? 0 : 200 }}
 	>
 		<!-- Centered as one group, so on a wide screen the buttons stay beside the question. -->
 		<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 py-2">
 			<p class="flex min-w-0 items-center gap-2 text-sm text-pretty">
-				<Compass class="size-4.5 shrink-0 text-accent-fg" aria-hidden="true" />
-				<span>
-					<strong id="{id}-title" class="font-semibold">New to ThenToMeet?</strong>
-					Take a one-minute tour of this page.
-				</span>
+				<Compass class="size-4.5 shrink-0 text-fg-2" aria-hidden="true" />
+				<span id="{id}-title">New here? The tour takes a minute.</span>
 			</p>
 			<div class="flex items-center gap-1">
-				<button class="btn btn-primary btn-sm" onclick={() => tour.start({ hint: true })}>
+				<button class="btn btn-secondary btn-sm" onclick={() => tour.start({ hint: true })}>
 					Take the tour
 				</button>
 				<button class="btn btn-ghost btn-sm" onclick={() => tour.decline()}>No thanks</button>

@@ -9,6 +9,7 @@
 	import { openEvent } from '$lib/navigation';
 	import { accounts } from '$lib/state/accounts.svelte';
 	import SettingsMenu from '$lib/ui/SettingsMenu.svelte';
+	import Wordmark from '$lib/ui/Wordmark.svelte';
 
 	const SLOT_LENGTHS = [
 		{ seconds: 900, label: '15 minutes' },
@@ -117,33 +118,28 @@
 </svelte:head>
 
 <div class="flex min-h-dvh flex-col">
-	<header class="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-4">
-		<a href="/" class="inline-flex h-10 items-center text-15 font-semibold tracking-tight"
-			>ThenToMeet</a
-		>
+	<header class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+		<Wordmark href="/" />
 		<SettingsMenu />
 	</header>
 
 	<main class="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-16 sm:pt-10">
-		<h1 class="text-2xl font-semibold tracking-tight">Create an event</h1>
-		<p class="mt-1.5 text-fg-2">
-			Pick the days and hours, then share the link. Anyone with it can add their times, no account
-			needed.
+		<h1 class="text-3xl display">Create an event</h1>
+		<p class="mt-2 text-15 text-fg-2">
+			Anyone with the link can add their times. No account needed.
 		</p>
 
 		{#if !accounts.enabled}
 			<div class="card mt-8 p-5 text-sm text-fg-2">
-				Accounts aren’t set up on this ThenToMeet, so events can’t be created here. Paste a
-				When2Meet link on the <a class="text-accent-fg underline underline-offset-4" href="/"
-					>start page</a
-				>
-				instead.
+				Events can’t be created on this ThenToMeet. <a class="link" href="/"
+					>Open a When2Meet poll</a
+				> instead.
 			</div>
 		{:else}
 			<!-- Checked by `create`, which also covers the days and hours a browser can't check. -->
 			<form class="mt-8 space-y-7" novalidate onsubmit={create} bind:this={form}>
 				<div>
-					<label for="event-title" class="eyebrow mb-1.5 block text-fg-2">Event name</label>
+					<label for="event-title" class="field-label mb-1.5">Event name</label>
 					<input
 						id="event-title"
 						class="input"
@@ -164,7 +160,7 @@
 						: ''}"
 				>
 					<fieldset class="col-span-full min-w-0">
-						<legend class="eyebrow mb-1.5 text-fg-2">Which days?</legend>
+						<legend class="field-label mb-1.5">Days</legend>
 						<div
 							class="inline-flex rounded-lg border border-line bg-surface p-0.5"
 							role="radiogroup"
@@ -172,7 +168,7 @@
 						>
 							{#each [{ value: 'dates', label: 'Specific dates' }, { value: 'weekly', label: 'Days of the week' }] as option (option.value)}
 								<label
-									class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors not-has-[:checked]:text-fg-2 not-has-[:checked]:hover:text-fg has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface light:has-[:checked]:ring-1 light:has-[:checked]:ring-accent-strong"
+									class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors not-has-[:checked]:text-fg-2 not-has-[:checked]:hover:text-fg has-[:checked]:bg-fg has-[:checked]:text-canvas has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface"
 								>
 									<input
 										class="sr-only"
@@ -199,10 +195,10 @@
 					{/if}
 
 					<fieldset class="mt-3 min-w-0 {kind === 'dates' ? 'sm:mt-0' : ''}">
-						<legend class="eyebrow mb-1.5 text-fg-2">Which times?</legend>
+						<legend class="field-label mb-1.5">Times</legend>
 						<div class="grid gap-4 {kind === 'weekly' ? 'sm:grid-cols-3' : ''}">
 							<div>
-								<label for="start-hour" class="mb-1 block text-xs text-fg-2">No earlier than</label>
+								<label for="start-hour" class="mb-1 block text-xs text-fg-2">Earliest start</label>
 								<select id="start-hour" class="input" bind:value={startHour}>
 									{#each Array.from({ length: 24 }, (_, h) => h) as hour (hour)}
 										<option value={hour}>{hourLabel(hour)}</option>
@@ -210,7 +206,7 @@
 								</select>
 							</div>
 							<div>
-								<label for="end-hour" class="mb-1 block text-xs text-fg-2">No later than</label>
+								<label for="end-hour" class="mb-1 block text-xs text-fg-2">Latest end</label>
 								<select id="end-hour" class="input" bind:value={endHour}>
 									{#each Array.from({ length: 24 }, (_, h) => h + 1) as hour (hour)}
 										<option value={hour}>{hourLabel(hour)}</option>
@@ -228,9 +224,9 @@
 						</div>
 						<p class="mt-3 text-xs text-fg-2">
 							{#if kind === 'weekly'}
-								Weekly events have no timezone: everyone sees the same times.
+								Weekly events have no timezone.
 							{:else}
-								Times are in {formatZone(zone)}. Everyone sees them in their own timezone.
+								In {formatZone(zone)}. Everyone sees their own timezone.
 							{/if}
 						</p>
 					</fieldset>

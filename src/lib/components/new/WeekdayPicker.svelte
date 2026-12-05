@@ -117,9 +117,7 @@
 		<!-- touch-pan-y: a sideways swipe along the days drags, up or down still scrolls the page. -->
 		<button
 			type="button"
-			class="btn touch-pan-y px-0 {chosen.has(d)
-				? 'btn-primary light:ring-1 light:ring-accent-strong'
-				: 'btn-secondary'}"
+			class="btn touch-pan-y px-0 {chosen.has(d) ? 'seg-on' : 'btn-secondary'}"
 			data-day={d}
 			aria-pressed={chosen.has(d)}
 			aria-label={day.full}

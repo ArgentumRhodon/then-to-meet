@@ -61,13 +61,13 @@
 			{onpaste}
 		/>
 		<button class="btn btn-primary {size === 'lg' ? 'h-12 px-5 text-base' : ''}" type="submit">
-			Load
+			Open poll
 			<ArrowRight class="size-4 pointer-coarse:size-5" aria-hidden="true" />
 		</button>
 	</div>
 	{#if invalid}
 		<p id="{hintId}-error" class="text-xs text-danger" role="alert">
-			Paste a When2Meet link or event ID, like when2meet.com/?12345678-AbCdE
+			Paste a When2Meet link, like when2meet.com/?12345678-AbCdE
 		</p>
 	{/if}
 </form>

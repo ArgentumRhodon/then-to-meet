@@ -119,7 +119,7 @@
 		<div class="px-4 pb-5">
 			{#if layout.showHeatmap}
 				<p class="text-13 text-pretty text-fg-2">
-					No responses yet. The times that work for everyone show up here as people add theirs.
+					No responses yet. Times that work for everyone will be listed here.
 				</p>
 			{:else}
 				<NoResponses />
@@ -150,7 +150,7 @@
 							<button
 								class="h-7 rounded-md text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:h-9 {app.perWeek ===
 								option.value
-									? 'bg-accent text-on-accent light:ring-1 light:ring-accent-strong'
+									? 'seg-on'
 									: 'text-fg-2 hover:text-fg'}"
 								aria-pressed={app.perWeek === option.value}
 								onclick={() => app.setPerWeek(option.value)}
@@ -164,7 +164,7 @@
 
 			{#if app.viewLabel}
 				<button
-					class="inline-flex h-7 max-w-full items-center gap-1 rounded-lg bg-accent-soft pr-2 pl-2.5 text-xs font-medium text-accent-fg pointer-coarse:h-9"
+					class="inline-flex h-7 max-w-full items-center gap-1 rounded-lg bg-subtle pr-2 pl-2.5 text-xs font-medium text-fg pointer-coarse:h-9"
 					onclick={() => app.showEveryone()}
 					title="Show times for everyone"
 				>

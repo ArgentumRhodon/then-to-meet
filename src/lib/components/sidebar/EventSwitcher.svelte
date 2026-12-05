@@ -40,11 +40,9 @@
 			{@attach returnFocus}
 			aria-label="Open another event"
 		>
-			<p class="mb-2 text-xs font-medium text-fg-2">Paste another When2Meet link</p>
 			<LinkInput onsubmit={go} autofocus />
 			{#if others}
-				<p class="eyebrow mt-4 mb-1 px-3">Recent</p>
-				<div class="-mx-1.5 max-h-72 overflow-y-auto">
+				<div class="-mx-1.5 mt-3 max-h-72 overflow-y-auto border-t border-line pt-2">
 					<RecentList onopen={go} currentId={app.event?.id ?? null} />
 				</div>
 			{/if}

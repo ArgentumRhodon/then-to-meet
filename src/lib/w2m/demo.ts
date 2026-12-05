@@ -93,7 +93,7 @@ const DEMO_PEOPLE: { id: number; name: string; week: Week }[] = [
 	{ id: 90210008, name: 'Guest', week: [[], [], [], [], []] }
 ];
 
-const DEMO_ZONE = 'America/New_York';
+export const DEMO_ZONE = 'America/New_York';
 const DAY_START = 9;
 const DAY_END = 17;
 

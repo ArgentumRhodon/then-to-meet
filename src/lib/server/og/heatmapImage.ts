@@ -1,5 +1,5 @@
-import inter500 from '@fontsource/inter/files/inter-latin-500-normal.woff?inline';
-import inter600 from '@fontsource/inter/files/inter-latin-600-normal.woff?inline';
+import plex500 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff?inline';
+import plex600 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff?inline';
 import { Resvg } from '@resvg/resvg-js';
 // Held at 0.32: 0.33 shapes text with harfbuzzjs, which reads its hb.wasm from a path built at
 // runtime. Vercel's file tracing can't see that path, leaves the file out, and every image fails.
@@ -8,6 +8,7 @@ import { slotAttendance, type TimeBlock } from '$lib/analysis/bestTimes';
 import { formatMinuteOfDay } from '$lib/analysis/format';
 import type { Grid } from '$lib/analysis/grid';
 import type { Roles, W2MEvent } from '$lib/types';
+import { WORDMARK, wordmarkSvg } from '$lib/ui/brand';
 import { heatHex } from './color';
 
 /** The size unfurlers expect for a large preview image. */
@@ -15,14 +16,10 @@ export const IMAGE_WIDTH = 1200;
 export const IMAGE_HEIGHT = 630;
 
 // The dark theme from app.css: unfurls have no theme to follow, and the ramp reads best on dark.
-const CANVAS = '#313944';
-const FG = '#cdf0f6';
-const FG_2 = '#c1c7d1';
-const FG_3 = '#939eae';
-const ACCENT = '#06b6d4';
-const GLOW =
-	'radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0) 50%), ' +
-	'radial-gradient(circle at 98% 1%, rgba(181, 44, 85, 0.2), rgba(181, 44, 85, 0) 50%)';
+const CANVAS = '#0e0e0d';
+const FG = '#f1f1ed';
+const FG_2 = '#c0c0b9';
+const FG_3 = '#9a9a93';
 
 const PAD_X = 48;
 const PAD_Y = 36;
@@ -37,24 +34,34 @@ const BREAK = 12;
 const MAX_COLUMN = 160;
 const MAX_ROW = 28;
 
-// Satori reads .woff but not .woff2, which is all the variable Inter the app uses comes in.
+// Satori reads .woff but not .woff2, which is all the variable Plex the app uses comes in.
 const font = (dataUrl: string) => Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 const FONTS = [
-	{ name: 'Inter', data: font(inter500), weight: 500 as const, style: 'normal' as const },
-	{ name: 'Inter', data: font(inter600), weight: 600 as const, style: 'normal' as const }
+	{ name: 'IBM Plex Sans', data: font(plex500), weight: 500 as const, style: 'normal' as const },
+	{ name: 'IBM Plex Sans', data: font(plex600), weight: 600 as const, style: 'normal' as const }
 ];
 
 /** The element tree Satori lays out, like React's without React. */
 type Style = Record<string, string | number>;
 type Child = Node | string;
-interface Node {
-	type: 'div';
-	props: { style: Style; children?: Child | Child[] };
-}
+type Node =
+	| { type: 'div'; props: { style: Style; children?: Child | Child[] } }
+	| { type: 'img'; props: { src: string; width: number; height: number } };
 const div = (style: Style, children?: Child | Child[]): Node => ({
 	type: 'div',
 	props: { style, children }
 });
+
+/** The logo, lettered in the page's ink. */
+const LOGO_HEIGHT = 24;
+const logo: Node = {
+	type: 'img',
+	props: {
+		src: `data:image/svg+xml;base64,${Buffer.from(wordmarkSvg(FG)).toString('base64')}`,
+		width: Math.round((LOGO_HEIGHT * WORDMARK.width) / WORDMARK.height),
+		height: LOGO_HEIGHT
+	}
+};
 
 export interface HeatmapImageInput {
 	event: W2MEvent;
@@ -122,7 +129,7 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 					flexDirection: 'column',
 					borderRadius: Math.min(6, colW / 2),
 					overflow: 'hidden',
-					// Dimmed cells fade into the page color, not the glow behind it.
+					// Dimmed cells fade into the page color.
 					backgroundColor: CANVAS
 				},
 				grid.rows.slice(first, last + 1).map((row, i) => {
@@ -140,7 +147,7 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 		)
 	);
 
-	// Rings like the app's outline: the accent, then a gap in the page color.
+	// Rings like the app's outline: a gap in the page color, then ink.
 	const outlines = featured.flatMap((block) => {
 		const start = place.get(block.startSlot);
 		const end = place.get(block.endSlot);
@@ -156,7 +163,7 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 				border: `${width}px solid ${color}`,
 				borderRadius: 6 + spread
 			});
-		return [ring(5, 2, CANVAS), ring(3, 3, ACCENT)];
+		return [ring(5, 2, FG), ring(3, 3, CANVAS)];
 	});
 
 	// Weekday over date, shortened to fit narrow columns.
@@ -179,10 +186,7 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 							justifyContent: 'flex-end'
 						},
 						[
-							div(
-								{ fontSize: colW < 40 ? 13 : 15, color: FG_3, letterSpacing: 1 },
-								weekday.toUpperCase()
-							),
+							div({ fontSize: colW < 40 ? 13 : 15, color: FG_3 }, weekday),
 							...(date === null
 								? []
 								: [
@@ -254,10 +258,9 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 			height: IMAGE_HEIGHT,
 			display: 'flex',
 			position: 'relative',
-			fontFamily: 'Inter',
+			fontFamily: 'IBM Plex Sans',
 			fontWeight: 500,
-			backgroundColor: CANVAS,
-			backgroundImage: GLOW
+			backgroundColor: CANVAS
 		},
 		[
 			div(
@@ -267,13 +270,9 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 					top: PAD_Y,
 					height: 32,
 					display: 'flex',
-					alignItems: 'center',
-					fontSize: 26,
-					fontWeight: 600,
-					color: FG,
-					letterSpacing: -0.5
+					alignItems: 'center'
 				},
-				'ThenToMeet'
+				logo
 			),
 			legend,
 			...dayLabels,

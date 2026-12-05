@@ -96,8 +96,6 @@
 		>
 	</div>
 	<p class="mt-1.5 px-0.5 text-11 text-fg-2">
-		{present
-			? 'Check or uncheck people below. Changes save as you go.'
-			: 'Check the people below who belong in this group.'}
+		{present ? 'Check who’s in. Changes save as you go.' : 'Check who’s in this group.'}
 	</p>
 </div>

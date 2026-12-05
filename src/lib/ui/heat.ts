@@ -1,6 +1,9 @@
-/** The accent mixed into the empty-cell color at `pct` percent (used for a single person). */
+/**
+ * A neutral gray mixed into the empty-cell color at `pct` percent, for one person's times. Not the
+ * accent, which is one of the ramp's greens: a grid of it would read as "most people are free".
+ */
 export const heatMix = (pct: number): string =>
-	`color-mix(in oklab, var(--accent) ${pct}%, var(--heat-0))`;
+	`color-mix(in oklab, var(--fg-2) ${pct}%, var(--heat-0))`;
 
 /**
  * How far up the ramp a slot can climb while anyone is missing. The rest is held back for

@@ -49,8 +49,7 @@
 		<header class="border-b border-line px-5 py-4">
 			<h2 id="transfer-title" class="text-base font-semibold tracking-tight">Transfer ownership</h2>
 			<p class="mt-0.5 text-13 text-fg-2">
-				Pick who takes over. They can delete the event and remove people, and you can’t, unless they
-				hand it back.
+				The new owner can delete the event and remove people. You no longer can.
 			</p>
 		</header>
 
@@ -66,7 +65,7 @@
 				</label>
 			{/each}
 			<p class="px-2.5 pt-2 text-xs text-fg-3">
-				Only people who were signed in when they added their times are listed.
+				Only people who added their times while signed in are listed.
 			</p>
 		</fieldset>
 

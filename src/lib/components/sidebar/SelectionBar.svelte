@@ -97,14 +97,12 @@
 			Clear
 		</button>
 	{:else}
-		<span class="text-xs text-fg-3">
-			Select people to see their times, change their priorities, or form a group.
-		</span>
+		<span class="text-xs text-fg-3"> Select people to filter or group them. </span>
 	{/if}
 </div>
 
 {#if count}
-	<div class="mx-3 mb-1 space-y-1.5 rounded-lg border border-accent/30 bg-accent-soft/40 p-2">
+	<div class="mx-3 mb-1 space-y-1.5 rounded-lg border border-line bg-subtle p-2">
 		<div class="grid grid-cols-2 gap-1.5">
 			<!-- A quick look at just these people, like a group without saving one. -->
 			<button
@@ -192,7 +190,7 @@
 				<button
 					class="h-6 rounded-md px-2 text-xs font-medium transition-colors pointer-coarse:h-9 {sharedRole ===
 					role.value
-						? 'bg-accent text-on-accent light:ring-1 light:ring-accent-strong'
+						? 'seg-on'
 						: 'text-fg-2 hover:bg-subtle hover:text-fg'}"
 					aria-pressed={sharedRole === role.value}
 					onclick={() => app.setRoles(app.selected, role.value)}

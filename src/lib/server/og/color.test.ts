@@ -19,13 +19,13 @@ describe('heatHex', () => {
 	it('matches what Chrome draws for the heatmap’s color-mix() colors', () => {
 		// Chrome's rendering of heatColor(n, 7) with the standard palette, n = 0 to 7.
 		const chrome = [
-			'#3a434f',
-			'#3f5e45',
-			'#3f6647',
-			'#44704b',
-			'#4b7e52',
-			'#588f5d',
-			'#6ba76c',
+			'#222220',
+			'#2b4a31',
+			'#2e5436',
+			'#34603c',
+			'#3e7046',
+			'#4d8452',
+			'#639f64',
 			'#d9f0a3'
 		];
 		chrome.forEach((expected, n) => {

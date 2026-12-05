@@ -103,7 +103,7 @@
 						<RefreshCw class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
 						<span class="flex-1">
 							<span class="block text-13">Update from When2Meet</span>
-							<span class="block text-11 text-fg-3">New people and times; edits made here stay</span
+							<span class="block text-xs text-fg-3">New people and times; edits made here stay</span
 							>
 						</span>
 					</button>
@@ -120,7 +120,7 @@
 						<LogOut class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
 						<span class="flex-1">
 							<span class="block text-13">Step down as admin…</span>
-							<span class="block text-11 text-fg-3">Only the owner can make you one again</span>
+							<span class="block text-xs text-fg-3">Only the owner can make you one again</span>
 						</span>
 					</button>
 				{/if}
@@ -140,7 +140,7 @@
 						/>
 						<span class="flex-1">
 							<span class="block text-13">Transfer ownership…</span>
-							<span class="block text-11 text-fg-3">
+							<span class="block text-xs text-fg-3">
 								{heirs.length
 									? 'Hand the event to someone else'
 									: 'Needs someone signed in who’s responded'}
@@ -158,7 +158,7 @@
 						<Trash2 class="size-4 shrink-0 pointer-coarse:size-5" aria-hidden="true" />
 						<span class="flex-1">
 							<span class="block text-13">Delete event…</span>
-							<span class="block text-11 text-fg-3">And everyone’s responses</span>
+							<span class="block text-xs text-fg-3">And everyone’s responses</span>
 						</span>
 					</button>
 				{/if}
@@ -169,7 +169,7 @@
 	{#if steppingDown}
 		<ConfirmDialog
 			title="Step down as admin?"
-			body="You’ll keep your own times here, but won’t be able to manage the event or its people. Only the owner can make you an admin again."
+			body="You keep your times but can no longer manage the event. Only the owner can make you an admin again."
 			confirmLabel="Step down"
 			onconfirm={async () => {
 				await accounts.setAdmin(app.event!.id, accounts.user!.uid, false);
@@ -183,7 +183,7 @@
 	{#if deleting}
 		<ConfirmDialog
 			title="Delete “{app.event.title}”?"
-			body="The event and everyone’s times are deleted for good. Anyone with the link will find nothing there."
+			body="The event and everyone’s times are deleted for good."
 			confirmLabel="Delete event"
 			onconfirm={async () => {
 				const id = app.event!.id;

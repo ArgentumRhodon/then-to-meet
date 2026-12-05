@@ -62,9 +62,7 @@
 
 	const chip = (on: boolean) =>
 		`inline-flex h-7 max-w-full items-center pointer-coarse:h-9 gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
-			on
-				? 'bg-accent text-on-accent light:ring-1 light:ring-accent-strong'
-				: 'bg-subtle text-fg-2 hover:text-fg'
+			on ? 'seg-on' : 'bg-subtle text-fg-2 hover:text-fg'
 		}`;
 </script>
 

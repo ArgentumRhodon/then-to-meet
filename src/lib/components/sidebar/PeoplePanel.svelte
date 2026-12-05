@@ -29,7 +29,7 @@
 
 	const CHIP: Record<Role, string> = {
 		required: 'bg-secondary-soft text-secondary-fg border-transparent',
-		optional: 'bg-subtle text-fg-2 border-transparent',
+		optional: 'border-line-strong text-fg-2',
 		skip: 'border-dashed border-field-border text-fg-3'
 	};
 
@@ -168,22 +168,22 @@
 	<div role="status">
 		{#if newCount}
 			<div
-				class="mx-3 mb-2 flex items-start gap-2 rounded-lg bg-accent-soft/60 py-2 pr-1.5 pl-3 text-xs text-accent-fg"
+				class="mx-3 mb-2 flex items-start gap-2 rounded-lg bg-subtle py-2 pr-1.5 pl-3 text-xs text-fg-2"
 			>
 				<History class="mt-px size-3.5 shrink-0" aria-hidden="true" />
 				<p class="min-w-0 flex-1">
 					Since your last visit:
 					{#if added.size}
-						<strong class="font-semibold">{nameList(app.changes.added)}</strong>
+						<strong class="font-semibold text-fg">{nameList(app.changes.added)}</strong>
 						responded{updated.size ? ';' : '.'}
 					{/if}
 					{#if updated.size}
-						<strong class="font-semibold">{nameList(app.changes.updated)}</strong>
+						<strong class="font-semibold text-fg">{nameList(app.changes.updated)}</strong>
 						changed their times.
 					{/if}
 				</p>
 				<button
-					class="-my-1 flex size-6 shrink-0 items-center justify-center rounded hover:bg-accent/10 pointer-coarse:-my-2 pointer-coarse:size-9"
+					class="-my-1 flex size-6 shrink-0 items-center justify-center rounded hover:bg-subtle pointer-coarse:-my-2 pointer-coarse:size-9"
 					onclick={() => {
 						app.dismissChanges();
 						// The note goes; the group chips come next.
@@ -196,17 +196,6 @@
 			</div>
 		{/if}
 	</div>
-
-	<!-- <div class="px-4 text-xs">
-		<p class="text-fg-2">{summary}</p>
-		{#if !customized && !groups.items.length}
-			<p class="mt-0.5 text-fg-3">
-				{layout.showHeatmap
-					? 'Tap a role to change it, or use the eye to show only their times on the grid.'
-					: 'Tap a role to change it, or tap names to change several at once.'}
-			</p>
-		{/if}
-	</div> -->
 
 	{#if !nobody}
 		<GroupBar {people} />
@@ -271,7 +260,7 @@
 				class="group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors {pinned
 					? 'bg-accent-soft/40 ring-1 ring-accent-strong ring-inset'
 					: selected
-						? 'bg-accent-soft/50'
+						? 'bg-subtle'
 						: 'hover:bg-subtle'}"
 			>
 				<input
@@ -357,8 +346,7 @@
 				{:else if app.group}
 					No one in {app.group.name} is in this event anymore.
 				{:else}
-					No one has added times yet. They’ll be listed here, where you can mark who has to be
-					there.
+					No one has added times yet.
 				{/if}
 			</li>
 		{/each}

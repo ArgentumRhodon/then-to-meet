@@ -66,7 +66,11 @@ Auth + Firestore, **without ever breaking the When2Meet path**.
    clears it, and `ttm:toured` marks that the tour was taken or declined in this browser (the user
    asked for this one, 2026-12-05; see "Tour").
 6. Look and feel decisions from earlier work are in the memory file `thentomeet-v2-direction.md`
-   (dark default, rocket palette, etc.). The heatmap follows the theme, with its own light palettes in `app.css`. Keep new UI consistent with them.
+   (dark default, etc.). The rocket palette was replaced on 2026-12-05 by a neutral theme with one
+   green accent (from the heatmap's ramp) and IBM Plex type: the tokens and their reasons are at the top of `app.css`. Pressed
+   segments are ink (`.seg-on`), the accent is kept for the one main action and focus, marks drawn on the heatmap are ink,
+   and there are no uppercase "eyebrow" labels. The heatmap follows the theme. Keep new UI
+   consistent with them.
 7. The user approved installing a portable JDK (see "How to run") so the emulator can run here.
 
 ## Architecture map
@@ -101,6 +105,11 @@ src/lib/components/main/        RespondDialog (name, password, times ONLY), Avai
 src/lib/components/sidebar/SelectionManage.svelte  the "Manage" section of the selection card:
                                 Remove… (owner) and Password… (one locked person)
 src/lib/ui/ConfirmDialog.svelte generic confirm for destructive actions
+src/lib/ui/brand.ts             the logo's geometry: the "to" mark (exact) and the one-line lockup's
+                                letters (outlines traced from static/brand/*.png, the artwork as
+                                supplied). Wordmark.svelte draws it; the preview image's header too.
+                                static/favicon.*, apple-touch-icon.png and brand/share.png (the
+                                link preview for non-event pages) were drawn from the same shapes.
 src/lib/components/new/         DatePicker.svelte;  src/routes/new/+page.svelte  (create event)
 src/lib/components/home/        Dashboard, EventCard, MiniHeatmap (Landing.svelte picks it or the intro)
 firestore.rules / firestore.indexes.json / firebase.json

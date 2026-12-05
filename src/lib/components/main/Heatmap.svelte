@@ -494,7 +494,7 @@
 			</div>
 		{:else if !event.people.length}
 			<!-- Nothing to scale or hover yet; the card over the grid says what to do about it. -->
-			<span class="text-fg-3">These are the times people can choose from.</span>
+			<span class="text-fg-3">The times people can choose from.</span>
 		{:else}
 			<span class="flex items-center gap-2">
 				<span>0</span>
@@ -520,7 +520,7 @@
 				{/if}
 			</span>
 			<span class="hidden text-fg-3 sm:inline"
-				>Hover a cell for details. Click or drag to check any time, Shift to add more, Esc to clear.</span
+				>Click or drag to check a time. Shift adds another.</span
 			>
 		{/if}
 	</div>
@@ -595,7 +595,7 @@
 					style:grid-row="1"
 					style:grid-column={d + 2}
 				>
-					<div class="text-11 font-medium text-fg-3 uppercase">{day.weekday}</div>
+					<div class="text-xs text-fg-3">{day.weekday}</div>
 					{#if day.date}
 						<div class="text-13 font-semibold text-fg tabular">
 							<span class="sm:hidden">{day.dayOfMonth}</span>
@@ -789,27 +789,26 @@
 		opacity: 0.45;
 	}
 	/* The time column's backing. It reaches left over the scroller's padding, which days would
-	   otherwise show through, and once days are scrolled under it, right over the column gap too.
-	   Painted like bg-page so it lines up with the page around it. */
+	   otherwise show through, and once days are scrolled under it, right over the column gap too. */
 	.rail::before {
 		content: '';
 		position: absolute;
 		inset: 0 0 0 -1.5rem;
 		background-color: var(--canvas);
-		background-image: var(--glow);
-		background-attachment: fixed;
 	}
 	.rail.scrolled::before {
 		right: -4px;
-		box-shadow: 6px 0 8px -6px light-dark(rgb(14 42 53 / 0.3), rgb(0 0 0 / 0.6));
+		box-shadow: 6px 0 8px -6px light-dark(rgb(20 20 19 / 0.25), rgb(0 0 0 / 0.7));
 	}
 	.block-outline {
 		pointer-events: none;
 		z-index: 2;
 		border-radius: 6px;
+		/* Ink, with a gap of the page color inside it: the accent is one of the ramp's greens and
+		   would vanish against the cells. */
 		box-shadow:
-			0 0 0 2px var(--accent-strong),
-			0 0 0 4px var(--canvas);
+			0 0 0 2px var(--canvas),
+			0 0 0 4px var(--fg);
 		opacity: 0.85;
 	}
 	.block-outline.is-held {

@@ -86,11 +86,11 @@
 </script>
 
 <article
-	class="card group relative flex flex-col p-4 outline-offset-2 transition-colors hover:border-line-strong has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-focus"
+	class="card card-lift group relative flex flex-col p-4 outline-offset-2 hover:border-line-strong has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-focus"
 >
 	<div class="flex items-start gap-2">
 		<div class="min-w-0 flex-1">
-			<h3 class="truncate text-15 font-semibold text-fg">
+			<h3 class="truncate text-15 font-medium text-fg">
 				<!-- The whole card opens the event; the remove button sits above the link. -->
 				<a
 					class="card-link outline-none after:absolute after:inset-0 after:rounded-xl"
@@ -140,7 +140,7 @@
 		<p
 			class="mt-3 flex h-[4.5rem] items-center justify-center rounded-lg border border-dashed border-line px-4 text-center text-xs text-pretty text-fg-3"
 		>
-			Open it once more to see its heatmap and best time here.
+			Open it to see its heatmap here.
 		</p>
 	{/if}
 

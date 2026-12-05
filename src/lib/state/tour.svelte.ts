@@ -56,14 +56,14 @@ class Tour {
 	end() {
 		if (!this.active) return;
 		this.active = false;
-		if (this.#hint) toast.show('Replay the tour anytime from Settings');
+		if (this.#hint) toast.show('The tour is in Settings');
 		this.#hint = false;
 	}
 
 	/** Turns the offer down. */
 	decline() {
 		this.#see();
-		toast.show('The tour is in Settings if you want it later');
+		toast.show('The tour is in Settings');
 	}
 
 	/**

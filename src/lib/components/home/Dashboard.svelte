@@ -48,7 +48,7 @@
 			joined && `${plural(joined, 'event has', 'events have')} new responses`,
 			waiting && `${plural(waiting, 'event is', 'events are')} waiting for your times`
 		].filter(Boolean);
-		return parts.length ? parts.join(' · ') : 'Pick up where you left off, or open another poll.';
+		return parts.join(' · ');
 	});
 
 	/** Takes an event off the list, then focuses the card that took its place (or the one before). */
@@ -72,23 +72,25 @@
 		DateTime.fromMillis(e.updatedAt).toRelative({ style: 'short' }) ?? '';
 </script>
 
-<main class="mx-auto w-full max-w-5xl flex-1 px-5 pt-4 pb-16 sm:pt-8">
+<main class="mx-auto w-full max-w-6xl flex-1 px-5 pt-4 pb-16 sm:px-8 sm:pt-8">
 	<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
 		<div class="min-w-0">
-			<h1 class="text-2xl font-semibold tracking-tight">Your events</h1>
-			<p class="mt-1 text-sm text-pretty text-fg-2" aria-live="polite">
+			<h1 class="text-3xl display">Your events</h1>
+			<!-- Only said when there's something to act on. -->
+			<p class="mt-1.5 text-sm text-pretty text-fg-2 empty:hidden" aria-live="polite">
 				{pending ? 'Loading your events…' : status}
 			</p>
 		</div>
 		{#if accounts.enabled}
-			<a class="btn btn-primary" href="/new">
-				<Plus class="size-4 pointer-coarse:size-5" aria-hidden="true" />
+			<!-- Outlined: opening a poll is the page's one filled action, as on the start page. -->
+			<a class="btn btn-secondary" href="/new">
+				<Plus class="size-4 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
 				New event
 			</a>
 		{/if}
 	</div>
 
-	<div class="mt-5 max-w-xl">
+	<div class="mt-6 max-w-xl">
 		<LinkInput autofocus onsubmit={openEvent} />
 		{#if app.error}
 			<div
@@ -101,16 +103,15 @@
 		{/if}
 	</div>
 
-	<section class="mt-10" aria-labelledby="recent-heading" aria-busy={pending}>
-		<h2 id="recent-heading" class="eyebrow mb-3 text-fg-2">Recent</h2>
+	<section class="mt-8" aria-labelledby="recent-heading" aria-busy={pending}>
+		<h2 id="recent-heading" class="sr-only">Recent events</h2>
 
 		{#if accounts.enabled && accounts.resolved && !accounts.user && recent.items.length}
 			<div
-				class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-accent-soft px-4 py-3"
+				class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-subtle px-4 py-3"
 			>
-				<p class="text-13 text-pretty text-accent-fg">
-					This list only lasts for this visit. Sign in to keep your events, their setup, and these
-					overviews.
+				<p class="text-13 text-pretty text-fg-2">
+					This list lasts for this visit. Sign in to keep it.
 				</p>
 				<button
 					class="btn btn-secondary btn-sm"
@@ -155,13 +156,13 @@
 				</button>
 			{/if}
 		{:else}
-			<p class="text-sm text-fg-2">Events you open show up here.</p>
+			<p class="text-sm text-fg-2">Events you open are listed here.</p>
 		{/if}
 	</section>
 
 	{#if others.length}
 		<section class="mt-10" aria-labelledby="others-heading">
-			<h2 id="others-heading" class="eyebrow mb-3 text-fg-2">More of your events</h2>
+			<h2 id="others-heading" class="mb-3 text-15 font-medium">More of your events</h2>
 			<ul class="card grid gap-0.5 p-1.5 sm:grid-cols-2">
 				{#each others as event (event.id)}
 					<li>

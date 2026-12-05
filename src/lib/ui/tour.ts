@@ -22,47 +22,47 @@ export const STEPS: readonly TourStep[] = [
 	{
 		target: 'respond',
 		title: 'Add your times',
-		body: 'Part of this event? This is where you add or change when you’re free. No account needed.',
+		body: 'Mark when you’re free, or change it later. No account needed.',
 		side: 'right'
 	},
 	{
 		target: 'person',
 		section: 'people',
-		title: 'Choose who has to be there',
-		body: 'Everyone starts as Required. {Tap} a role to make someone Optional (nice to have) or Skipped (left out).',
+		title: 'Set who has to be there',
+		body: 'Everyone starts as Required. {Tap} a role to switch it to Optional, then Skipped.',
 		side: 'right'
 	},
 	{
 		target: 'groups',
 		section: 'people',
-		title: 'Narrow it to a group',
-		body: 'Planning for part of the list? Check the people you want and choose Just them, or save them as a group to switch back to later.',
+		title: 'Plan for part of the list',
+		body: 'Check a few people and choose Just them. Save them as a group to come back to.',
 		side: 'right'
 	},
 	{
 		target: 'heatmap',
-		title: 'See when people are free',
-		body: 'Each cell’s color shows how many people are free then, on the scale at the top. {Tap} a cell to check a time of your own and see who can make it.',
+		title: 'Read the heatmap',
+		body: 'The stronger the green, the more people are free. {Tap} any time to see who can make it.',
 		side: 'left'
 	},
 	{
 		target: 'length',
 		section: 'best',
-		title: 'Describe the meeting',
-		body: 'Set how long it runs and how many times a week you’ll meet. The best times update right away.',
+		title: 'Set the meeting length',
+		body: 'Choose how long you’ll meet and how often each week. The best times update as you go.',
 		side: 'left'
 	},
 	{
 		target: 'results',
 		section: 'best',
 		title: 'Pick a time',
-		body: 'Times that work for everyone come first, then ones that work for all required people. Open one to see who’s free and add it to your calendar.',
+		body: 'Times everyone can make come first, then times all required people can. Open one to add it to your calendar.',
 		side: 'left'
 	},
 	{
 		target: 'share',
-		title: 'Share what you found',
-		body: 'Copy a link that opens this event with your roles and meeting length, or a summary of the best times to paste into a chat or email.',
+		title: 'Share the answer',
+		body: 'Copy a link that opens this event set up your way, or the best times as text for a chat or email.',
 		side: 'bottom'
 	}
 ];

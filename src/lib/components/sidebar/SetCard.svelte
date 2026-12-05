@@ -74,7 +74,7 @@
 <li
 	data-result
 	class="rounded-xl border transition-colors {pinned
-		? 'border-accent-strong bg-surface shadow-card'
+		? 'border-fg bg-surface shadow-card'
 		: 'border-line bg-surface hover:border-line-strong'}"
 	onpointerenter={() => (app.hoveredSet = set)}
 	onpointerleave={() => (app.hoveredSet = null)}

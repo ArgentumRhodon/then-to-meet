@@ -183,11 +183,11 @@
 			<div class="flex items-start gap-2">
 				<!-- Read out as a whole on each step; focus stays on Next, so there's nothing else to say it. -->
 				<div class="min-w-0 flex-1" aria-live="polite" aria-atomic="true">
-					<p class="eyebrow tabular">Tour · {index + 1} of {steps.length}</p>
-					<h2 id="{id}-title" class="mt-1 text-base font-semibold tracking-tight">{step.title}</h2>
+					<h2 id="{id}-title" class="text-base display">{step.title}</h2>
 					<p id="{id}-body" class="mt-1.5 text-sm text-pretty text-fg-2">
 						{fill(step.body, coarse.current)}
 					</p>
+					<span class="sr-only">Step {index + 1} of {steps.length}</span>
 				</div>
 				<button
 					class="btn btn-ghost btn-icon -mt-1.5 -mr-2 size-7 shrink-0"
@@ -198,7 +198,13 @@
 					<X class="size-4 pointer-coarse:size-5" aria-hidden="true" />
 				</button>
 			</div>
-			<div class="mt-4 flex items-center justify-end gap-2">
+			<div class="mt-4 flex items-center gap-2">
+				<!-- Where you are in the tour, as dots: the count is read out with the step above. -->
+				<span class="mr-auto flex items-center gap-1" aria-hidden="true">
+					{#each steps as s, i (s.target)}
+						<span class="size-1.5 rounded-full {i === index ? 'bg-fg' : 'bg-line-strong'}"></span>
+					{/each}
+				</span>
 				{#if index > 0}
 					<button class="btn btn-ghost btn-sm" onclick={back}>Back</button>
 				{/if}
@@ -212,7 +218,6 @@
 
 <style>
 	.tour {
-		--dim: light-dark(rgb(14 42 53 / 0.45), rgb(0 0 0 / 0.6));
 		position: fixed;
 		inset: 0;
 		width: 100%;
@@ -237,7 +242,7 @@
 		position: absolute;
 		border-radius: 10px;
 		box-shadow:
-			0 0 0 2px var(--accent-strong),
+			0 0 0 2px var(--fg),
 			0 0 0 200vmax var(--dim);
 		pointer-events: none;
 	}

@@ -65,11 +65,11 @@ const mix = (a: Oklch, b: Oklch, weight: number): Oklch => {
 };
 
 /** The standard palette's dark values, from app.css. */
-export const HEAT_EMPTY = '#3a434f';
+export const HEAT_EMPTY = '#222220';
 const LOW = fromHex('#238443');
 const MID = fromHex('#78c679');
 const HIGH = fromHex('#d9f0a3');
-const FADE: Oklch = { l: 0.38, c: 0, h: null };
+const FADE: Oklch = { l: 0.25, c: 0, h: null };
 
 /** `heatColor` from $lib/ui/heat.ts, as hex: the color for `count` of `total` people free. */
 export const heatHex = (count: number, total: number): string => {

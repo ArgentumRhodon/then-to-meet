@@ -53,15 +53,14 @@
 >
 	<form onsubmit={save}>
 		<header class="border-b border-line px-5 py-4">
-			<h2 id="password-title" class="text-base font-semibold tracking-tight">
+			<h2 id="password-title" class="text-base display">
 				Change {person.name}’s password
 			</h2>
-			<p class="mt-0.5 text-13 text-fg-2">You need the current one.</p>
 		</header>
 
 		<div class="space-y-4 px-5 py-4">
 			<div>
-				<label for="password-current" class="eyebrow mb-1.5 block">Current password</label>
+				<label for="password-current" class="field-label mb-1.5">Current password</label>
 				<PasswordInput
 					id="password-current"
 					autocomplete="current-password"
@@ -80,7 +79,7 @@
 			</div>
 
 			<div>
-				<label for="password-new" class="eyebrow mb-1.5 block">New password</label>
+				<label for="password-new" class="field-label mb-1.5">New password</label>
 				<PasswordInput
 					id="password-new"
 					autocomplete="new-password"
@@ -89,8 +88,7 @@
 					bind:value={next}
 				/>
 				<p id="password-new-help" class="mt-1.5 text-xs text-fg-3">
-					A password can be changed but not taken off. If it’s forgotten, the event’s owner can
-					remove this name so it can be added again.
+					Forgot it? The event’s owner can remove this name so it can be added again.
 				</p>
 			</div>
 		</div>

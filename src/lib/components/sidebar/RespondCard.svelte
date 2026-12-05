@@ -40,16 +40,15 @@
 		</div>
 	{:else}
 		<div class="rounded-xl border border-accent/30 bg-accent-soft/50 p-4">
-			<h2 id="respond-card-title" class="text-15 font-semibold tracking-tight">
+			<h2 id="respond-card-title" class="text-base display">
 				{you ? `${you.name}, you haven’t added any times` : 'When are you free?'}
 			</h2>
 			<p class="mt-1 text-13 text-fg-2">
 				{#if others}
 					{others}
-					{others === 1 ? 'person has' : 'people have'} added their times. Add yours so the best times
-					include you.
+					{others === 1 ? 'person has' : 'people have'} added their times.
 				{:else}
-					Nobody has added times yet. Add yours to get things started.
+					Nobody has added times yet.
 				{/if}
 				{#if !accounts.user}No account needed.{/if}
 			</p>

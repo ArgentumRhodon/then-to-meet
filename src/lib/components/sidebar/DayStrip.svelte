@@ -74,9 +74,9 @@
 						></span>
 					{/each}
 					{#if inside.length}
-						<!-- The whole window, outlined in the accent color like the heatmap's. -->
+						<!-- The whole window, outlined in ink like the heatmap's. -->
 						<span
-							class="pointer-events-none absolute -inset-y-0.5 rounded-[3px] border-2 border-accent-strong"
+							class="pointer-events-none absolute -inset-y-0.5 rounded-[3px] border-2 border-fg"
 							style:left="{(segment.indexOf(inside[0]) / segment.length) * 100}%"
 							style:width="{(inside.length / segment.length) * 100}%"
 						></span>

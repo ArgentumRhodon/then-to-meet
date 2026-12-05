@@ -15,7 +15,7 @@
 			<button
 				class="h-7 rounded-md text-xs font-medium whitespace-nowrap tabular transition-colors pointer-coarse:h-9 {app.duration ===
 				minutes
-					? 'bg-accent text-on-accent light:ring-1 light:ring-accent-strong'
+					? 'seg-on'
 					: 'text-fg-2 hover:text-fg'}"
 				aria-pressed={app.duration === minutes}
 				onclick={() => app.setDuration(minutes)}

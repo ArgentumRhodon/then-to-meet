@@ -21,19 +21,16 @@
 
 <div class="card p-4 shadow-card" role="group" aria-labelledby="{id}-title">
 	<div class="flex items-start gap-3">
-		<div
-			class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-fg"
-		>
+		<div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-subtle text-fg-2">
 			<UserPlus class="size-4.5" aria-hidden="true" />
 		</div>
 		<div class="min-w-0">
 			<p id="{id}-title" class="text-sm font-semibold text-fg">No responses yet</p>
 			<p class="mt-0.5 text-13 text-pretty text-fg-2">
 				{#if native}
-					Send people this link. Anyone with it can add their times, no account needed.
+					Anyone with this link can add their times. No account needed.
 				{:else}
-					Nobody has added times to this poll. People respond on When2Meet, and their times show up
-					here.
+					People respond on When2Meet, and their times appear here.
 				{/if}
 			</p>
 		</div>

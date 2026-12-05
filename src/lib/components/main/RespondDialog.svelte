@@ -129,11 +129,11 @@
 >
 	<form class="flex min-h-0 flex-1 flex-col" onsubmit={save}>
 		<header class="border-b border-line px-5 py-4">
-			<h2 id="respond-title" class="text-base font-semibold tracking-tight">
+			<h2 id="respond-title" class="text-base display">
 				{existing ? `Edit ${existing.name}’s times` : 'Add your times'}
 			</h2>
 			<p class="mt-0.5 text-13 text-fg-2">
-				Click, tap or drag to mark when you’re free.
+				Drag across the times you’re free.
 				<!-- Weekly events aren't tied to a zone, so there's nothing to say about one. -->
 				{#if !event.weekly}Times are in {formatZone(grid.zone, event.slots[0]?.time)}.{/if}
 			</p>
@@ -142,7 +142,7 @@
 		<div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
 			<div class="grid gap-4 sm:grid-cols-2">
 				<div>
-					<label for="respond-name" class="eyebrow mb-1.5 block">Your name</label>
+					<label for="respond-name" class="field-label mb-1.5">Your name</label>
 					<!-- The dialog opens on the name, not on the scrolling area around it. -->
 					<!-- svelte-ignore a11y_autofocus -->
 					<input
@@ -158,19 +158,19 @@
 					/>
 					<p id="respond-name-help" class="mt-1.5 text-xs text-fg-3">
 						{#if existing}
-							That name is already in this event, so you’re editing its times.
+							This name is already here, so you’re editing its times.
 						{:else}
-							Using a name that’s already here edits that person.
+							A name that’s already here edits that person’s times.
 						{/if}
 					</p>
 				</div>
 				<div>
-					<label for="respond-password" class="eyebrow mb-1.5 flex items-center gap-1.5">
+					<label for="respond-password" class="field-label mb-1.5 flex! items-center gap-1.5">
 						Password
 						{#if existing?.locked}
 							<Lock class="size-3" aria-label="This name has a password" />
 						{:else if !existing}
-							<span class="font-normal normal-case">(optional)</span>
+							<span class="font-normal text-fg-3">(optional)</span>
 						{/if}
 					</label>
 					<PasswordInput
@@ -192,13 +192,12 @@
 						{#if passwordError}
 							{passwordError}
 						{:else if existing?.locked}
-							This name has a password. Enter it to change their times.
+							Enter this name’s password to change its times.
 						{:else if existing}
-							This name doesn’t have a password. One can only be set when a name is first added.
+							This name has no password. One can only be set when a name is first added.
 						{:else}
-							Keeps others from changing your times, and can only be set now, with a new name. Not
-							your account password; others with access to the event can’t see it, but don’t reuse
-							one that matters.
+							Stops others changing your times. It can only be set now, so don’t reuse one that
+							matters.
 						{/if}
 					</p>
 				</div>
@@ -206,8 +205,7 @@
 
 			<div class="mt-5">
 				<div class="mb-2 flex flex-wrap items-center gap-2">
-					<span class="eyebrow">Availability</span>
-					<span class="text-xs text-fg-3 tabular">
+					<span class="text-xs text-fg-2 tabular">
 						{selected.size}
 						{selected.size === 1 ? 'slot' : 'slots'} marked
 					</span>
@@ -243,8 +241,8 @@
 						</span>
 						<span>
 							{others.total === 1
-								? 'The bar beside each time shows when the other person is free.'
-								: `The bar beside each time shows how many of the ${others.total} others are free then.`}
+								? 'The bar on each time shows when the other person is free.'
+								: `The bar on each time shows how many of the ${others.total} others are free.`}
 						</span>
 					</p>
 				{/if}

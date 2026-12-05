@@ -43,7 +43,7 @@
 		</div>
 		<p class="text-right">
 			<span class="text-sm font-semibold tabular">{groups.available.length}/{total}</span>
-			<span class="block text-11 text-fg-3">free</span>
+			<span class="block text-xs text-fg-3">free</span>
 		</p>
 	</div>
 	<div class="mt-2 h-1 overflow-hidden rounded-full bg-heat-0">
@@ -57,9 +57,9 @@
 	{#if groups.unavailable.length}
 		{#if app.attendance?.partial[slot]}
 			<p class="mt-3 text-13 font-medium text-ok">All required can make it</p>
-			<p class="eyebrow mt-2 mb-1.5">Optional, can’t make it</p>
+			<p class="mt-2 mb-1.5 text-xs text-fg-2">Optional, can’t make it</p>
 		{:else}
-			<p class="eyebrow mt-3 mb-1.5">Can’t make it</p>
+			<p class="mt-3 mb-1.5 text-xs text-fg-2">Can’t make it</p>
 		{/if}
 		<ul class="space-y-1">
 			{#each shown as person (person.id)}

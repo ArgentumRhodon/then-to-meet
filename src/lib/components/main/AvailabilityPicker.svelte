@@ -250,7 +250,7 @@
 				aria-label="{day.date ?? day.weekday}: mark or clear the whole day"
 			>
 				<span class="block rounded-md pt-1 pb-1.5 group-hover:bg-subtle">
-					<span class="block text-11 font-medium text-fg-3 uppercase">{day.weekday}</span>
+					<span class="block text-xs text-fg-3">{day.weekday}</span>
 					{#if day.date}
 						<span class="block text-13 font-semibold text-fg tabular">
 							<span class="sm:hidden">{day.dayOfMonth}</span>
@@ -409,16 +409,16 @@
 	/* Hover only where there is a pointer to hover with, or a tapped cell would stay lit. */
 	@media (hover: hover) {
 		.cell:not(.empty):hover {
-			background-color: color-mix(in oklab, var(--accent) 35%, transparent);
+			background-color: color-mix(in oklab, var(--fg) 28%, transparent);
 		}
 	}
-	/* Marked: the accent, deepened on light, where cyan barely differs from an empty cell. */
+	/* Marked: ink, so your own times stand apart from the green bar of everyone else's. */
 	.cell.on {
-		background-color: var(--accent-strong);
+		background-color: var(--fg);
 	}
 	@media (hover: hover) {
 		.cell.on:hover {
-			background-color: var(--accent-hover);
+			background-color: color-mix(in oklab, var(--fg) 82%, var(--panel));
 		}
 	}
 	/* Two tones, so the cursor shows on marked and empty cells alike. */

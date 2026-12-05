@@ -57,14 +57,16 @@
 		content={data.preview?.description ??
 			"Find the best time to meet from any When2Meet poll: choose who's required, rank times, and share the result."}
 	/>
-	{#if data.image}
-		<meta property="og:image" content={data.image} />
-		<meta property="og:image:type" content="image/png" />
-		<meta property="og:image:width" content="1200" />
-		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="Heatmap of when people are free" />
-	{/if}
-	<meta name="twitter:card" content={data.image ? 'summary_large_image' : 'summary'} />
+	<!-- An event's heatmap, or the logo for a link that isn't to one. -->
+	<meta property="og:image" content={data.image ?? `${page.url.origin}/brand/share.png`} />
+	<meta property="og:image:type" content="image/png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta
+		property="og:image:alt"
+		content={data.image ? 'Heatmap of when people are free' : 'ThenToMeet'}
+	/>
+	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 {#if app.event}

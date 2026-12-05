@@ -138,10 +138,7 @@
 		</button>
 	</div>
 
-	<div
-		class="grid grid-cols-7 gap-1 text-center text-11 font-medium text-fg-3 uppercase"
-		aria-hidden="true"
-	>
+	<div class="grid grid-cols-7 gap-1 text-center text-xs text-fg-3" aria-hidden="true">
 		{#each ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as letter, i (i)}
 			<span>{letter}</span>
 		{/each}
@@ -196,7 +193,7 @@
 		transition: background-color 80ms;
 	}
 	.day:not(:disabled):hover {
-		background: color-mix(in oklab, var(--accent) 30%, transparent);
+		background: color-mix(in oklab, var(--fg) 12%, transparent);
 	}
 	.day:disabled {
 		color: var(--fg-3);
@@ -206,13 +203,11 @@
 	.day.today {
 		box-shadow: inset 0 0 0 1px var(--field-border);
 	}
-	/* The ring is for the light theme, where cyan alone is under 3:1 against an unpicked day; on
-	   dark it's the same color as the fill. */
+	/* Picked days are ink, like every other pressed option. */
 	.day.on {
-		background: var(--accent);
-		color: var(--on-accent);
-		font-weight: 600;
-		box-shadow: 0 0 0 1px var(--accent-strong);
+		background: var(--fg);
+		color: var(--canvas);
+		font-weight: 500;
 	}
 	.day:focus-visible {
 		outline: 2px solid var(--fg);

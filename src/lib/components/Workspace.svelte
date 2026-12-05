@@ -6,6 +6,7 @@
 	import { isTyping } from '$lib/ui/keys';
 	import { layout } from '$lib/ui/layout.svelte';
 	import SettingsMenu from '$lib/ui/SettingsMenu.svelte';
+	import Wordmark from '$lib/ui/Wordmark.svelte';
 	import EventHeader from './main/EventHeader.svelte';
 	import Heatmap from './main/Heatmap.svelte';
 	import BestTimesPanel from './sidebar/BestTimesPanel.svelte';
@@ -57,17 +58,15 @@
 	<div
 		class="relative z-30 flex min-h-14 flex-wrap items-center gap-2 border-b border-line bg-panel px-4 [grid-area:brand] lg:h-auto lg:border-r"
 	>
-		<a
+		<Wordmark
+			compact
 			href="/"
-			class="flex h-10 items-center rounded-md text-15 font-semibold tracking-tight"
+			title="Back to start"
 			onclick={(e) => {
 				e.preventDefault();
 				closeEvent();
 			}}
-			title="Back to start"
-		>
-			ThenToMeet
-		</a>
+		/>
 		<div class="ml-auto flex items-center gap-1.5">
 			<EventSwitcher />
 			<!-- On narrow screens this bar is the top of the page, so the settings menu sits here; the
@@ -81,7 +80,7 @@
 	<EventHeader class="[grid-area:header]" />
 
 	<aside
-		class="relative z-10 border-b border-line bg-panel [grid-area:side] lg:overflow-y-auto lg:border-r lg:border-b-0 lg:shadow-[8px_0_24px_-12px_var(--shadow-tint)]"
+		class="relative z-10 border-b border-line bg-panel [grid-area:side] lg:overflow-y-auto lg:border-r lg:border-b-0"
 		aria-label={layout.resultsInSide ? 'Best times and people' : 'People'}
 	>
 		<!-- ThenToMeet's own events are answered right here (When2Meet's on When2Meet). Responding is

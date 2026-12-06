@@ -64,9 +64,29 @@ class Toast {
 
 export const toast = new Toast();
 
-export const copyText = async (text: string, confirmation = 'Copied'): Promise<void> => {
+/** Puts text that isn't ready yet on the clipboard, once it is. */
+const writeWhenReady = async (text: Promise<string>): Promise<void> => {
+	// Handed over as a promise, the copy still belongs to the click that asked for it. Waiting
+	// first and copying afterwards is refused by browsers that only allow a copy during a click.
+	if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+		try {
+			const blob = text.then((t) => new Blob([t], { type: 'text/plain' }));
+			return await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+		} catch {
+			// A browser that doesn't take a promise there; try the plain way below.
+		}
+	}
+	await navigator.clipboard.writeText(await text);
+};
+
+/** Copies text, or text that's still being worked out (like a link being shortened). */
+export const copyText = async (
+	text: string | Promise<string>,
+	confirmation = 'Copied'
+): Promise<void> => {
 	try {
-		await navigator.clipboard.writeText(text);
+		if (typeof text === 'string') await navigator.clipboard.writeText(text);
+		else await writeWhenReady(text);
 		toast.show(confirmation);
 	} catch {
 		toast.fail("Couldn't copy. Your browser blocked clipboard access.");

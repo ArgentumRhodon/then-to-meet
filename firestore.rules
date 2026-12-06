@@ -25,6 +25,9 @@ rules_version = '2';
 //     admin adds more. Joining is one write that adds the response and moves the event's counters by one
 //     (and names that response in `lastJoin`), so neither can happen without the other. Only the
 //     owner and admins can lower the counters.
+//   - Anyone can make a short link, signed in or not, as anyone can share a long one. A short link
+//     is a share link's query string kept under a code, and the code has to be the start of the
+//     query's hash, so a code can only ever lead to the one link it was made from.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -281,6 +284,27 @@ service cloud.firestore {
       match /events/{eventId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
+    }
+
+    // Short links (see src/lib/share/short.ts): `/s/<code>` opens the share link whose query
+    // string is kept here. The code is the first 8 characters of the query's SHA-256 in URL-safe
+    // base64, which is what makes it safe for anyone to write one: a code can't be pointed at
+    // anything but the query it comes from, and the same link shared twice is one document. The
+    // query has to look like one the app writes, and stay under 4000 characters. Links are never
+    // changed or deleted, and can't be listed.
+    match /links/{code} {
+      function validLink() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['q', 'createdAt'])
+          && d.keys().hasAll(['q', 'createdAt'])
+          && d.createdAt is number
+          && d.q is string && d.q.size() <= 4000
+          && d.q.matches('^\\?e=[A-Za-z0-9-]{1,40}(&[a-z]{1,4}=[A-Za-z0-9*._+%,/-]*)*$')
+          && code == hashing.sha256(d.q).toBase64().replace('\\+', '-').replace('/', '_')[0:8];
+      }
+
+      allow get: if true;
+      allow create: if validLink();
     }
 
     match /{document=**} {

@@ -187,7 +187,7 @@
 				class="btn btn-ghost btn-sm btn-icon"
 				onclick={() =>
 					copyText(
-						app.shareLink(page.url.origin),
+						app.shortShareLink(page.url.origin),
 						several ? 'Link to these times copied' : 'Link to this time copied'
 					)}
 				aria-label={several ? 'Copy link to these times' : 'Copy link to this time'}

@@ -159,7 +159,7 @@
 					class="btn btn-ghost btn-sm btn-icon"
 					onclick={() =>
 						copyText(
-							app.shareLink(
+							app.shortShareLink(
 								page.url.origin,
 								starts.map((t) => ({ start: t, end: t + length }))
 							),

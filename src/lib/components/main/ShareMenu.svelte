@@ -12,7 +12,13 @@
 
 	let open = $state(false);
 
-	const link = () => app.shareLink(page.url.origin);
+	/** The short link, which is the long one when a short one can't be had. */
+	const link = () => app.shortShareLink(page.url.origin);
+
+	// The link is made as the menu opens, so it's usually there by the time it's asked for.
+	$effect(() => {
+		if (open) void link();
+	});
 
 	const copyLink = () => {
 		copyText(link(), 'Link copied');
@@ -21,17 +27,18 @@
 
 	const copySummary = () => {
 		if (!app.event || !app.best || !app.grid) return;
+		// Everything but the link is read now, in case the setup changes while the link is made.
+		const summary = {
+			event: app.event,
+			best: app.best,
+			sets: app.meetingSets,
+			perWeek: app.perWeek,
+			duration: app.duration,
+			zone: app.grid.zone,
+			group: app.groupLabel ?? undefined
+		};
 		copyText(
-			buildSummary({
-				event: app.event,
-				best: app.best,
-				sets: app.meetingSets,
-				perWeek: app.perWeek,
-				duration: app.duration,
-				zone: app.grid.zone,
-				group: app.groupLabel ?? undefined,
-				link: link()
-			}),
+			link().then((link) => buildSummary({ ...summary, link })),
 			'Summary copied'
 		);
 		open = false;

@@ -114,7 +114,10 @@
 				<button
 					class="btn btn-ghost btn-sm btn-icon"
 					onclick={() =>
-						copyText(app.shareLink(page.url.origin, [{ start, end }]), 'Link to this time copied')}
+						copyText(
+							app.shortShareLink(page.url.origin, [{ start, end }]),
+							'Link to this time copied'
+						)}
 					aria-label="Copy link to this time"
 					title="Copy a link that opens this event with this time highlighted"
 				>

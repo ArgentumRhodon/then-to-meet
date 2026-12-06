@@ -31,3 +31,20 @@ describe('sharedView featured times', () => {
 		expect(sharedView(event, { id: 'demo', zone, duration: 240 }).featured).toEqual([]);
 	});
 });
+
+describe('sharedView roles', () => {
+	it('skips everyone a link doesn’t count, when it names who’s in', () => {
+		const [first, second, ...rest] = event.people.map((p) => p.id);
+		const { roles, best } = sharedView(event, {
+			id: 'demo',
+			zone,
+			roles: { [second]: 'optional' },
+			members: [first, second]
+		});
+		expect(roles).toEqual({
+			[second]: 'optional',
+			...Object.fromEntries(rest.map((id) => [id, 'skip']))
+		});
+		expect(best.considered).toBe(2);
+	});
+});

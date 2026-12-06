@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readShareParams, shareSearch } from './url';
+import { readShareParams, shareRoles, shareSearch } from './url';
 
 const read = (search: string) => readShareParams(new URL(`https://ttm.example/${search}`));
 
@@ -97,6 +97,60 @@ describe('share URLs', () => {
 		expect(read(search).perWeek).toBe(3);
 		expect(read('?e=123-abc&n=4').perWeek).toBeUndefined();
 		expect(read('?e=123-abc&n=1').perWeek).toBeUndefined();
+	});
+
+	it('names who’s in when that’s shorter than naming who’s skipped', () => {
+		const people = [1, 2, 3, 4, 5, 6];
+		const roles = { 3: 'optional', 4: 'skip', 5: 'skip', 6: 'skip' } as const;
+		const search = shareSearch({ id: '123-abc', duration: 60, roles, people, group: 'Leads' });
+		expect(search).toBe('?e=123-abc&d=60&in=1,2&opt=3&g=Leads');
+
+		const share = read(search);
+		expect(share).toEqual({
+			id: '123-abc',
+			duration: 60,
+			roles: { 3: 'optional' },
+			members: [1, 2, 3],
+			group: 'Leads'
+		});
+		// Everyone else is skipped, someone who responded since (7) included.
+		const now = [...people, 7].map((id) => ({ id, name: `Person ${id}` }));
+		expect(shareRoles(share, now)).toEqual({
+			3: 'optional',
+			4: 'skip',
+			5: 'skip',
+			6: 'skip',
+			7: 'skip'
+		});
+	});
+
+	it('still names who’s skipped when that’s shorter, or the people aren’t given', () => {
+		const roles = { 6: 'skip' } as const;
+		const people = [1, 2, 3, 4, 5, 6];
+		expect(shareSearch({ id: '123-abc', duration: 60, roles, people })).toBe(
+			'?e=123-abc&d=60&skip=6'
+		);
+		const most = { 4: 'skip', 5: 'skip', 6: 'skip' } as const;
+		expect(shareSearch({ id: '123-abc', duration: 60, roles: most })).toBe(
+			'?e=123-abc&d=60&skip=4,5,6'
+		);
+		// With nobody skipped there's nothing to shorten.
+		expect(shareSearch({ id: '123-abc', duration: 60, roles: {}, people: [1] })).toBe(
+			'?e=123-abc&d=60'
+		);
+	});
+
+	it('reads a link where everyone in is optional', () => {
+		const roles = { 1: 'optional', 2: 'skip', 3: 'skip' } as const;
+		const search = shareSearch({ id: '123-abc', duration: 60, roles, people: [1, 2, 3] });
+		expect(search).toBe('?e=123-abc&d=60&in=&opt=1');
+		const people = [1, 2, 3].map((id) => ({ id, name: `Person ${id}` }));
+		expect(shareRoles(read(search), people)).toEqual(roles);
+	});
+
+	it('leaves the roles to the saved setup when a link gives none', () => {
+		expect(shareRoles(read('?e=123-abc'), [{ id: 1, name: 'A' }])).toBeUndefined();
+		expect(shareRoles(read('?e=123-abc&skip=1'), [{ id: 1, name: 'A' }])).toEqual({ 1: 'skip' });
 	});
 
 	it('clamps meeting lengths to what the app supports', () => {

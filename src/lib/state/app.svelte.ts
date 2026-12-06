@@ -25,7 +25,8 @@ import { sameRoles, withGroup } from '$lib/analysis/roles';
 import { isNativeEventId } from '$lib/events/id';
 import type { ResyncReport } from '$lib/events/model';
 import { toast } from '$lib/ui/toast.svelte';
-import { shareSearch } from '$lib/share/url';
+import { shortLink } from '$lib/share/shorten';
+import { shareRoles, shareSearch } from '$lib/share/url';
 import type { Role, Roles, TimeRange, W2MEvent } from '$lib/types';
 import { DEMO_ID } from '$lib/w2m/id';
 import type { EventPrefs } from '$lib/events/userModel';
@@ -36,6 +37,8 @@ import { userData } from './userData';
 
 export interface LoadOverrides {
 	roles?: Roles;
+	/** Everyone the link counts, when it names who's in rather than who's skipped. */
+	members?: number[];
 	duration?: number;
 	/** Name of the group the link was made from. */
 	group?: string;
@@ -260,14 +263,15 @@ class AppState {
 			const savedGroup = groups.get(saved.group ?? null);
 			// A link we wrote ourselves carries the group's view of the roles; restore the saved roles
 			// and group behind it. Anyone else's link is taken as-is, with its group as a label.
+			const linkRoles = shareRoles(overrides, event.people);
 			const ownLink =
-				!overrides.roles ||
+				!linkRoles ||
 				sameRoles(
-					overrides.roles,
+					linkRoles,
 					withGroup(savedGroup ? (savedGroup.roles ?? {}) : savedRoles, savedGroup, event.people)
 				);
 			this.event = event;
-			this.roles = ownLink ? savedRoles : overrides.roles!;
+			this.roles = ownLink ? savedRoles : linkRoles!;
 			this.groupId = ownLink ? (savedGroup?.id ?? null) : null;
 			this.editingGroup = false;
 			this.sharedGroup = ownLink
@@ -724,6 +728,11 @@ class AppState {
 	 * The query string for this event as it's set up now. Links to share (`forSharing`) also carry
 	 * a narrowing to the checked people. The address bar leaves it out: opened again, a link whose
 	 * skips don't match the saved roles reads as someone else's, and those skips would stick.
+	 *
+	 * A link to share, or one for a group, may name who's in instead of who's skipped, which is
+	 * far shorter for a few people out of many. Either is about those people and no one else. The
+	 * address bar with no group always names the skipped: opened again after someone new responds,
+	 * a list of who's in would skip them, read as someone else's link, and save that over the roles.
 	 */
 	search({
 		withZone = false,
@@ -735,6 +744,7 @@ class AppState {
 			id: this.event.id,
 			duration: this.duration,
 			roles: forSharing ? this.effectiveRoles : this.#groupRoles,
+			people: forSharing || this.groupLabel ? this.event.people.map((p) => p.id) : undefined,
 			group: this.groupLabel,
 			picks,
 			perWeek: this.perWeek,
@@ -748,6 +758,17 @@ class AppState {
 		return this.event
 			? `${origin}/${this.search({ withZone: true, picks, forSharing: true })}`
 			: '';
+	}
+
+	/**
+	 * The same link in its short form, `origin/s/<code>`, which is what gets copied. It's the
+	 * long one whenever a short one can't be had (see `shortLink`). The demo's is always long:
+	 * it's rebuilt every week, so a link to it kept forever would be kept for nothing.
+	 */
+	shortShareLink(origin: string, picks: TimeRange[] = this.selection): Promise<string> {
+		if (!this.event) return Promise.resolve('');
+		if (this.event.id === DEMO_ID) return Promise.resolve(this.shareLink(origin, picks));
+		return shortLink(origin, this.search({ withZone: true, picks, forSharing: true }));
 	}
 
 	/**

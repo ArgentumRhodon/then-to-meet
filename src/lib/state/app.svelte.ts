@@ -297,7 +297,7 @@ class AppState {
 			if (token !== this.#loadToken) return;
 			this.error = e instanceof Error ? e.message : String(e);
 			// A deleted event has nothing left to open, so it leaves the recent list.
-			if (e instanceof Error && e.name === 'NativeEventNotFound') recent.forget(id);
+			if (e instanceof Error && e.name === 'NativeEventNotFound') recent.drop(id);
 			// Keep showing the current event if switching to another one failed.
 			this.status = this.event ? 'ready' : 'error';
 		}
@@ -433,7 +433,7 @@ class AppState {
 		// Gone for good: say so. Anything else (a dropped connection) falls back to polling.
 		if (error.name === 'NativeEventNotFound') {
 			this.error = 'This event was deleted.';
-			recent.forget(id);
+			recent.drop(id);
 		}
 	}
 

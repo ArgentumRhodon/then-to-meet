@@ -11,7 +11,13 @@ export const YOURS_MAX = 20;
  * go to the recent list too, so it doesn't read those events again.
  */
 class Dashboard {
-	yours = $state.raw<EventSummary[]>([]);
+	/** The account's events as last read. */
+	#read = $state.raw<EventSummary[]>([]);
+	/**
+	 * The account's events, less any deleted since they were read: they're read at most every
+	 * couple of minutes, so coming home from deleting one would otherwise still show it.
+	 */
+	yours = $derived(this.#read.filter((e) => !recent.deleted.has(e.id)));
 	loading = $state(false);
 	#uid: string | null = null;
 	#readAt = 0;
@@ -21,7 +27,7 @@ class Dashboard {
 		const uid = accounts.user?.uid ?? null;
 		if (uid !== this.#uid) {
 			this.#uid = uid;
-			this.yours = [];
+			this.#read = [];
 			this.#readAt = 0;
 		}
 		if (uid && Date.now() - this.#readAt >= PULSE_MAX_AGE) {
@@ -29,7 +35,7 @@ class Dashboard {
 			try {
 				const yours = await accounts.events(YOURS_MAX);
 				if (uid === this.#uid) {
-					this.yours = yours;
+					this.#read = yours;
 					this.#readAt = Date.now();
 					recent.note(yours);
 				}

@@ -27,6 +27,11 @@ class RecentEvents {
 	 */
 	pulses = $state.raw<Record<string, EventPulse>>({});
 	#pulsedAt = new Map<string, number>();
+	/**
+	 * Events found to be deleted this visit. They've left this list, and nothing else should list
+	 * them either: the home page's copy of the account's events may be from before they went.
+	 */
+	deleted = $state.raw<ReadonlySet<string>>(new Set());
 
 	/** Replaces the list with the account's, once someone is signed in. */
 	async load() {
@@ -57,7 +62,7 @@ class RecentEvents {
 		if (!due.length) return;
 		const { found, missing } = await accounts.peekEvents(due);
 		this.note(found);
-		for (const id of missing) this.forget(id);
+		for (const id of missing) this.drop(id);
 	}
 
 	/** Keeps the latest counts for some ThenToMeet events, however they were read. */
@@ -125,6 +130,15 @@ class RecentEvents {
 		if (!this.items.some((e) => e.id === id)) return;
 		this.items = this.items.filter((e) => e.id !== id);
 		userData.queueEvent(id, { openedAt: 0 });
+	}
+
+	/**
+	 * Takes an event that no longer exists off the list, and notes that it's gone, whether or not
+	 * it was listed: one that's only among the account's events has to leave the home page too.
+	 */
+	drop(id: string) {
+		this.forget(id);
+		if (!this.deleted.has(id)) this.deleted = new Set([...this.deleted, id]);
 	}
 }
 

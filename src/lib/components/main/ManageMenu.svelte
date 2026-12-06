@@ -188,7 +188,7 @@
 			onconfirm={async () => {
 				const id = app.event!.id;
 				await accounts.deleteEvent(id);
-				recent.forget(id);
+				recent.drop(id);
 				toast.show('Event deleted');
 				await closeEvent();
 			}}

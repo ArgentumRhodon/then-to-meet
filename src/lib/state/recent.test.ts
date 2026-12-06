@@ -72,6 +72,9 @@ describe('the recent list on sign-in', () => {
 		await vi.waitFor(() => expect(recent.items.map((e) => e.id)).toEqual([ALIVE]));
 		expect(mocks.accounts.peekEvents).toHaveBeenCalledWith([ALIVE, GONE]);
 		expect(mocks.userData.queueEvent).toHaveBeenCalledWith(GONE, { openedAt: 0 });
+		// Noted as deleted, so the home page's other list of events leaves it out too.
+		expect(recent.deleted.has(GONE)).toBe(true);
+		expect(recent.deleted.has(ALIVE)).toBe(false);
 	});
 
 	it('keeps the latest counts of the ones still there', async () => {
@@ -171,6 +174,33 @@ describe('overviews', () => {
 describe('forgetting an event', () => {
 	it('does nothing for one that is not listed, so nothing is saved for it', () => {
 		recent.forget('never-opened');
+		expect(mocks.userData.queueEvent).not.toHaveBeenCalled();
+	});
+
+	it('is not the same as the event being deleted: it still exists', () => {
+		recent.remember(event(ALIVE));
+		recent.forget(ALIVE);
+		expect(recent.items).toEqual([]);
+		expect(recent.deleted.has(ALIVE)).toBe(false);
+	});
+});
+
+describe('dropping a deleted event', () => {
+	const LISTED = 'listed00000000000000';
+	const UNLISTED = 'unlisted000000000000';
+
+	it('takes it off the list and notes that it is gone', () => {
+		recent.remember(event(LISTED));
+		mocks.userData.queueEvent.mockClear();
+		recent.drop(LISTED);
+		expect(recent.items).toEqual([]);
+		expect(recent.deleted.has(LISTED)).toBe(true);
+		expect(mocks.userData.queueEvent).toHaveBeenCalledWith(LISTED, { openedAt: 0 });
+	});
+
+	it('notes one that was never listed, and saves nothing for it', () => {
+		recent.drop(UNLISTED);
+		expect(recent.deleted.has(UNLISTED)).toBe(true);
 		expect(mocks.userData.queueEvent).not.toHaveBeenCalled();
 	});
 });

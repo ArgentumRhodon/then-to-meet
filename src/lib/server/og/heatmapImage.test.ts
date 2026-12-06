@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { slotAttendance } from '$lib/analysis/bestTimes';
 import { sharedView } from '$lib/share/sharedView';
 import type { W2MEvent } from '$lib/types';
 import { demoEventHtml } from '$lib/w2m/demo';
 import { parseEvent } from '$lib/w2m/parse';
-import { IMAGE_HEIGHT, IMAGE_WIDTH, renderHeatmapImage } from './heatmapImage';
+import { heatmapSvg, IMAGE_HEIGHT, IMAGE_WIDTH, renderHeatmapImage } from './heatmapImage';
 
 const demo = parseEvent(demoEventHtml(new Date('2026-09-23T12:00:00Z')), 'demo');
 
@@ -45,5 +46,32 @@ describe('renderHeatmapImage', () => {
 		for (const event of [long, weekly]) {
 			expect(header(await render(event, 'UTC')).size).toEqual([IMAGE_WIDTH, IMAGE_HEIGHT]);
 		}
+	});
+
+	it('stripes the slots every required person can make, as the app does', async () => {
+		// Pictures in the drawing: the logo, plus the stripes and their legend swatch when there are any.
+		// (Text is drawn as outlines, so the legend's words can't be looked for.)
+		const pictures = async (optional: number[]) => {
+			const share = {
+				id: demo.id,
+				zone: 'America/New_York',
+				roles: Object.fromEntries(optional.map((id) => [id, 'optional' as const]))
+			};
+			const { grid, roles, featured } = sharedView(demo, share);
+			const svg = await heatmapSvg({ event: demo, grid, roles, featured });
+			return {
+				striped: slotAttendance(demo, roles).partial.some(Boolean),
+				count: svg.split('<image').length - 1
+			};
+		};
+
+		expect(await pictures([])).toEqual({ striped: false, count: 1 });
+		// Someone the rest can all meet without, so there are slots to stripe.
+		const spare = demo.people.find((p) =>
+			slotAttendance(demo, { [p.id]: 'optional' }).partial.some(Boolean)
+		)!;
+		const some = await pictures([spare.id]);
+		expect(some.striped).toBe(true);
+		expect(some.count).toBeGreaterThan(2);
 	});
 });

@@ -23,7 +23,7 @@
 {#if heat.length && rows}
 	<div class="rounded-lg bg-canvas p-2" role="img" aria-label={label}>
 		<div
-			class="grid h-14"
+			class="grid h-24"
 			style:grid-template-columns={columns}
 			style:grid-template-rows="repeat({rows}, minmax(0, 1fr))"
 			style:grid-auto-flow="column"

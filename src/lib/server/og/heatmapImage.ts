@@ -9,7 +9,7 @@ import { formatMinuteOfDay } from '$lib/analysis/format';
 import type { Grid } from '$lib/analysis/grid';
 import type { Roles, W2MEvent } from '$lib/types';
 import { WORDMARK, wordmarkSvg } from '$lib/ui/brand';
-import { heatHex } from './color';
+import { HEAT_HIGH, heatHex, veiledHex } from './color';
 
 /** The size unfurlers expect for a large preview image. */
 export const IMAGE_WIDTH = 1200;
@@ -33,6 +33,8 @@ const TIME_LABELS = 72;
 const BREAK = 12;
 const MAX_COLUMN = 160;
 const MAX_ROW = 28;
+/** The stripes' repeat, coarse enough to still read as stripes once an unfurl shrinks the image. */
+const STRIPE_TILE = 12;
 
 // Satori reads .woff but not .woff2, which is all the variable Plex the app uses comes in.
 const font = (dataUrl: string) => Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
@@ -46,21 +48,59 @@ type Style = Record<string, string | number>;
 type Child = Node | string;
 type Node =
 	| { type: 'div'; props: { style: Style; children?: Child | Child[] } }
-	| { type: 'img'; props: { src: string; width: number; height: number } };
+	| { type: 'img'; props: { src: string; width: number; height: number; style?: Style } };
 const div = (style: Style, children?: Child | Child[]): Node => ({
 	type: 'div',
 	props: { style, children }
 });
 
-/** The logo, lettered in the page's ink. */
-const LOGO_HEIGHT = 24;
-const logo: Node = {
+const svgImage = (svg: string, width: number, height: number, style?: Style): Node => ({
 	type: 'img',
 	props: {
-		src: `data:image/svg+xml;base64,${Buffer.from(wordmarkSvg(FG)).toString('base64')}`,
-		width: Math.round((LOGO_HEIGHT * WORDMARK.width) / WORDMARK.height),
-		height: LOGO_HEIGHT
+		src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
+		width,
+		height,
+		...(style ? { style } : {})
 	}
+});
+
+/** The logo, lettered in the page's ink. */
+const LOGO_HEIGHT = 24;
+const logo = svgImage(
+	wordmarkSvg(FG),
+	Math.round((LOGO_HEIGHT * WORDMARK.width) / WORDMARK.height),
+	LOGO_HEIGHT
+);
+
+/** A band of a striped image: its place, the heat color under the stripes, and how faded it is. */
+interface Stripe {
+	y: number;
+	height: number;
+	color: string;
+	opacity: number;
+}
+
+/**
+ * The app's stripes for slots every required person can make while someone optional can't: the
+ * heat color under a veil, striped in the ramp's top color. Drawn as one picture per run of cells
+ * because the image renderer can't tile a gradient, and so the stripes carry on from row to row.
+ */
+const stripedSvg = (width: number, height: number, tile: number, bands: Stripe[]): string => {
+	const half = tile / 2;
+	// The same diagonal as the app's 135-degree gradient: half stripe, half gap, repeating every tile.
+	const pattern =
+		`<pattern id="s" width="${tile}" height="${tile}" patternUnits="userSpaceOnUse">` +
+		`<path d="M0 0H${half}L0 ${half}ZM${tile} 0V${half}L${half} ${tile}H0Z" fill="${HEAT_HIGH}"/>` +
+		`</pattern>`;
+	const rects = bands.map(({ y, height: h, color, opacity }) => {
+		const box = `y="${y}" width="${width}" height="${h}"`;
+		// Faded as a group, so a dimmed cell's stripes fade with the color under them.
+		return `<g opacity="${opacity}"><rect ${box} fill="${veiledHex(color)}"/><rect ${box} fill="url(#s)"/></g>`;
+	});
+	return (
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+		`<defs>${pattern}</defs>${rects.join('')}</svg>`
+	);
 };
 
 export interface HeatmapImageInput {
@@ -72,7 +112,7 @@ export interface HeatmapImageInput {
 }
 
 const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
-	const { counts, total } = slotAttendance(event, roles);
+	const { counts, total, partial } = slotAttendance(event, roles);
 	const days = grid.days.length;
 	const breaks = grid.rows.filter((row) => row.gapBefore).length;
 
@@ -117,14 +157,36 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 		else segments[segments.length - 1][1] = i;
 	});
 	const columns = grid.days.flatMap((day, d) =>
-		segments.map(([first, last]) =>
-			div(
+		segments.map(([first, last]) => {
+			const height = (last - first + 1) * rowH;
+			const striped: Stripe[] = [];
+			const cells = grid.rows.slice(first, last + 1).map((row, i) => {
+				const slot = day.slotByMinute.get(row.minute);
+				const rule = hourRules && row.hour && i > 0 ? 1 : 0;
+				const opacity = slot !== undefined && featured.length && !featuredSlot(slot) ? 0.45 : 1;
+				const stripe = slot !== undefined && partial[slot];
+				// A striped cell is left clear, and the stripes over it carry its color and fade.
+				if (stripe) {
+					const color = heatHex(counts[slot], total);
+					striped.push({ y: i * rowH + rule, height: rowH - rule, color, opacity });
+				}
+				return div({
+					width: colW,
+					height: rowH,
+					flexShrink: 0,
+					backgroundColor:
+						slot === undefined || stripe ? 'transparent' : heatHex(counts[slot], total),
+					opacity,
+					...(rule ? { borderTop: `1px solid ${CANVAS}` } : {})
+				});
+			});
+			return div(
 				{
 					position: 'absolute',
 					left: colX(d),
 					top: rowY[first],
 					width: colW,
-					height: (last - first + 1) * rowH,
+					height,
 					display: 'flex',
 					flexDirection: 'column',
 					borderRadius: Math.min(6, colW / 2),
@@ -132,19 +194,18 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 					// Dimmed cells fade into the page color.
 					backgroundColor: CANVAS
 				},
-				grid.rows.slice(first, last + 1).map((row, i) => {
-					const slot = day.slotByMinute.get(row.minute);
-					return div({
-						width: colW,
-						height: rowH,
-						flexShrink: 0,
-						backgroundColor: slot === undefined ? 'transparent' : heatHex(counts[slot], total),
-						opacity: slot !== undefined && featured.length && !featuredSlot(slot) ? 0.45 : 1,
-						...(hourRules && row.hour && i > 0 ? { borderTop: `1px solid ${CANVAS}` } : {})
-					});
-				})
-			)
-		)
+				striped.length
+					? [
+							...cells,
+							svgImage(stripedSvg(colW, height, STRIPE_TILE, striped), colW, height, {
+								position: 'absolute',
+								left: 0,
+								top: 0
+							})
+						]
+					: cells
+			);
+		})
 	);
 
 	// Rings like the app's outline: a gap in the page color, then ink.
@@ -248,7 +309,20 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 					})
 				)
 			),
-			div({ marginLeft: 10 }, `${total} available`)
+			div({ marginLeft: 10 }, `${total} available`),
+			// What the stripes mean, when any slot has them.
+			...(partial.some(Boolean)
+				? [
+						div({ display: 'flex', marginLeft: 20, borderRadius: 3, overflow: 'hidden' }, [
+							svgImage(
+								stripedSvg(24, 14, 7, [{ y: 0, height: 14, color: heatHex(3, 4), opacity: 1 }]),
+								24,
+								14
+							)
+						]),
+						div({ marginLeft: 8, color: FG_3 }, 'All required free')
+					]
+				: [])
 		]
 	);
 
@@ -283,15 +357,15 @@ const layout = ({ event, grid, roles, featured }: HeatmapImageInput): Node => {
 	);
 };
 
+/** The event's heatmap as an SVG, which `renderHeatmapImage` turns into the PNG. */
+export const heatmapSvg = (input: HeatmapImageInput): Promise<string> =>
+	satori(layout(input), { width: IMAGE_WIDTH, height: IMAGE_HEIGHT, fonts: FONTS });
+
 /** A PNG of the event's heatmap, for link previews. */
 export const renderHeatmapImage = async (
 	input: HeatmapImageInput
 ): Promise<Uint8Array<ArrayBuffer>> => {
-	const svg = await satori(layout(input), {
-		width: IMAGE_WIDTH,
-		height: IMAGE_HEIGHT,
-		fonts: FONTS
-	});
+	const svg = await heatmapSvg(input);
 	// Copied out of Node's Buffer into a plain array, which a Response body takes.
 	return new Uint8Array(new Resvg(svg).render().asPng());
 };

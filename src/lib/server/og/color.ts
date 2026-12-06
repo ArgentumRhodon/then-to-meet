@@ -68,8 +68,18 @@ const mix = (a: Oklch, b: Oklch, weight: number): Oklch => {
 export const HEAT_EMPTY = '#222220';
 const LOW = fromHex('#238443');
 const MID = fromHex('#78c679');
-const HIGH = fromHex('#d9f0a3');
+/** The ramp's top color, which also stripes the slots every required person can make. */
+export const HEAT_HIGH = '#d9f0a3';
+const HIGH = fromHex(HEAT_HIGH);
 const FADE: Oklch = { l: 0.25, c: 0, h: null };
+
+/** A color under the dark theme's `--heat-veil`, 45% black, which striped cells sit behind. */
+export const veiledHex = (hex: string): string =>
+	'#' +
+	[1, 3, 5]
+		.map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.55))
+		.map((v) => v.toString(16).padStart(2, '0'))
+		.join('');
 
 /** `heatColor` from $lib/ui/heat.ts, as hex: the color for `count` of `total` people free. */
 export const heatHex = (count: number, total: number): string => {

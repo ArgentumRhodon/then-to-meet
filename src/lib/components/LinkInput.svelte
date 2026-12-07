@@ -5,8 +5,18 @@
 	let {
 		onsubmit,
 		size = 'md',
-		autofocus = false
-	}: { onsubmit: (id: string) => void; size?: 'md' | 'lg'; autofocus?: boolean } = $props();
+		autofocus = false,
+		quiet = false,
+		label
+	}: {
+		onsubmit: (id: string) => void;
+		size?: 'md' | 'lg';
+		autofocus?: boolean;
+		/** An outlined button, for pages where importing isn't the main thing to do. */
+		quiet?: boolean;
+		/** Shown above the field. Without one the field is still named, for screen readers only. */
+		label?: string;
+	} = $props();
 
 	let value = $state('');
 	let invalid = $state(false);
@@ -43,8 +53,10 @@
 		submit(value);
 	}}
 >
+	<label for="{hintId}-input" class={label ? 'block text-13 text-fg-2' : 'sr-only'}>
+		{label ?? 'When2Meet link'}
+	</label>
 	<div class="flex gap-2">
-		<label for="{hintId}-input" class="sr-only">When2Meet link</label>
 		<input
 			id="{hintId}-input"
 			class="input {size === 'lg' ? 'h-12 px-4 text-base' : ''}"
@@ -60,8 +72,13 @@
 			oninput={() => (invalid = false)}
 			{onpaste}
 		/>
-		<button class="btn btn-primary {size === 'lg' ? 'h-12 px-5 text-base' : ''}" type="submit">
-			Open poll
+		<button
+			class="btn {quiet ? 'btn-secondary' : 'btn-primary'} {size === 'lg'
+				? 'h-12 px-5 text-base'
+				: ''}"
+			type="submit"
+		>
+			Import poll
 			<ArrowRight class="size-4 pointer-coarse:size-5" aria-hidden="true" />
 		</button>
 	</div>

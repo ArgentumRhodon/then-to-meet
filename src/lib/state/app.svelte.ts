@@ -22,12 +22,14 @@ import { buildGrid } from '$lib/analysis/grid';
 import { findMeetingSets, type MeetingSet, type MeetingsPerWeek } from '$lib/analysis/meetingSets';
 import { buildOverview } from '$lib/analysis/overview';
 import { sameRoles, withGroup } from '$lib/analysis/roles';
+import { MAX_GROUPS } from '$lib/events/groups';
 import { isNativeEventId } from '$lib/events/id';
 import type { ResyncReport } from '$lib/events/model';
 import { toast } from '$lib/ui/toast.svelte';
 import { shortLink } from '$lib/share/shorten';
 import { shareRoles, shareSearch } from '$lib/share/url';
-import type { Role, Roles, TimeRange, W2MEvent } from '$lib/types';
+import type { PeopleGroup, Role, Roles, TimeRange, W2MEvent } from '$lib/types';
+import { fetchPoll } from '$lib/w2m/fetch';
 import { DEMO_ID } from '$lib/w2m/id';
 import type { EventPrefs } from '$lib/events/userModel';
 import { accounts } from './accounts.svelte';
@@ -259,23 +261,27 @@ class AppState {
 			this.#knownUid = accounts.user?.uid ?? null;
 			const saved: EventPrefs = data?.prefs ?? {};
 			const savedRoles = saved.roles ?? {};
-			groups.load(event.id, data?.groups, savedRoles);
+			// Groups are the event's own, and saved to it. (The demo's last for the visit.)
+			const native = isNativeEventId(event.id);
+			groups.load(event.id, event.groups, { shared: native });
 			const savedGroup = groups.get(saved.group ?? null);
-			// A link we wrote ourselves carries the group's view of the roles; restore the saved roles
-			// and group behind it. Anyone else's link is taken as-is, with its group as a label.
+			// A link carries a view of the roles. One that matches the group last viewed here, or the
+			// group of the event's that it names, is that group: restore the saved roles and the group
+			// behind it. Any other link is taken as-is, with its group as a label.
 			const linkRoles = shareRoles(overrides, event.people);
-			const ownLink =
-				!linkRoles ||
-				sameRoles(
-					linkRoles,
-					withGroup(savedGroup ? (savedGroup.roles ?? {}) : savedRoles, savedGroup, event.people)
-				);
+			const viewOf = (group?: PeopleGroup) =>
+				withGroup(group ? (group.roles ?? {}) : savedRoles, group, event.people);
+			const named = overrides.group ? groups.named(overrides.group) : undefined;
+			const linkGroup = linkRoles
+				? [savedGroup, named].find((g) => g && sameRoles(linkRoles, viewOf(g)))
+				: savedGroup;
+			const ownLink = !linkRoles || !!linkGroup || sameRoles(linkRoles, viewOf(savedGroup));
 			this.event = event;
 			this.roles = ownLink ? savedRoles : linkRoles!;
-			this.groupId = ownLink ? (savedGroup?.id ?? null) : null;
+			this.groupId = ownLink ? (linkGroup?.id ?? null) : null;
 			this.editingGroup = false;
 			this.sharedGroup = ownLink
-				? savedGroup
+				? linkGroup
 					? null
 					: (saved.sharedGroup ?? null)
 				: (overrides.group ?? null);
@@ -344,6 +350,7 @@ class AppState {
 		const blockId = this.pinnedBlock?.id;
 		const setId = this.pinnedSet?.id;
 		this.event = event;
+		groups.sync(event.groups);
 		this.hoveredBlock = null;
 		this.hoveredSet = null;
 		// Pins point at slot indices, which only hold if the poll's times didn't change. Then keep
@@ -479,7 +486,7 @@ class AppState {
 	async resyncImport(): Promise<ResyncReport> {
 		const event = this.event;
 		if (!event?.importedFrom) throw new Error("This event wasn't imported from When2Meet.");
-		const poll = await fetchEvent(event.importedFrom, { fresh: true });
+		const poll = await fetchPoll(event.importedFrom, { fresh: true });
 		const report = await accounts.resyncWhen2Meet(event.id, poll);
 		for (const personId of report.touched) this.noteOwn(personId);
 		if (!this.live) await this.refresh();
@@ -572,6 +579,10 @@ class AppState {
 
 	/** Starts a group with the checked people (or no one yet), shows it, and opens it for editing. */
 	newGroup() {
+		if (groups.full) {
+			toast.fail(`An event holds up to ${MAX_GROUPS} groups. Delete one to make room.`);
+			return;
+		}
 		const group = groups.create(groups.nextName(), this.selected);
 		this.setGroup(group.id);
 		this.editingGroup = true;
@@ -772,9 +783,10 @@ class AppState {
 	}
 
 	/**
-	 * Saves this event's setup (roles, group, duration, and so on) to the signed-in user's account
-	 * so it comes back next visit, along with the overview the home page shows. Signed out, they're
-	 * only kept for this visit. Run from an effect, it runs again whenever either changes.
+	 * Saves this event's setup (roles, the group being viewed, duration, and so on) to the signed-in
+	 * user's account so it comes back next visit, along with the overview the home page shows.
+	 * Signed out, they're only kept for this visit. (The groups themselves are the event's, and save
+	 * for everyone.) Run from an effect, it runs again whenever either changes.
 	 */
 	persist() {
 		if (!this.event) return;
@@ -826,19 +838,11 @@ export const withRange = (ranges: TimeRange[], range: TimeRange): TimeRange[] =>
 const OPEN_TIMEOUT_MS = 15_000;
 
 const fetchEvent = async (id: string, { fresh = false } = {}): Promise<W2MEvent> => {
-	// ThenToMeet's own events come straight from Firestore; When2Meet's go through the server.
+	// ThenToMeet's events come straight from Firestore; the demo is made up by the server.
 	if (isNativeEventId(id)) return accounts.loadEvent(id);
-	let response: Response;
-	try {
-		response = await fetch(`/api/event/${encodeURIComponent(id)}${fresh ? '?fresh=1' : ''}`);
-	} catch {
-		throw new Error("Couldn't connect. Check your internet connection and try again.");
-	}
-	const body = await response.json().catch(() => null);
-	if (!response.ok || !body) {
-		throw new Error(body?.message ?? 'Something went wrong loading that event. Try again.');
-	}
-	return body as W2MEvent;
+	if (id === DEMO_ID) return fetchPoll(id, { fresh });
+	// A When2Meet poll isn't opened as it is: the page offers to import it (see ImportView).
+	throw new Error('Import that When2Meet poll to open it in ThenToMeet.');
 };
 
 export const app = new AppState();

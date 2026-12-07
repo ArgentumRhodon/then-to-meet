@@ -1,7 +1,7 @@
 /*
  * The tour of an open event: what it points at and says, and where its card goes. The pieces of
  * the page it points at carry a matching `data-tour` attribute; a step whose piece isn't on screen
- * (no heatmap on a phone, no "add your times" on a When2Meet poll) is left out.
+ * (no heatmap on a phone, no "add your times" on the demo) is left out.
  */
 
 export type TourSide = 'top' | 'bottom' | 'left' | 'right';
@@ -56,7 +56,7 @@ export const STEPS: readonly TourStep[] = [
 		target: 'results',
 		section: 'best',
 		title: 'Pick a time',
-		body: 'Times everyone can make come first, then times all required people can. Open one to add it to your calendar.',
+		body: 'Times everyone can make come first, then times all required people can. Open one to add it to your calendar or copy a link.',
 		side: 'left'
 	},
 	{

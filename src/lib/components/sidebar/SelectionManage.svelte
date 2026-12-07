@@ -20,7 +20,7 @@
 	let passwordFor = $state.raw<Person | null>(null);
 	let settingAdmin = $state(false);
 
-	/** Only ThenToMeet's own events have anyone to manage; When2Meet's are managed on When2Meet. */
+	/** Only stored events have anyone to manage; the demo doesn't. */
 	const native = $derived(app.event?.source === 'thentomeet');
 	/** The event's owner and admins can remove people. */
 	const canRemove = $derived(native && !!app.event && accounts.manages(app.event));

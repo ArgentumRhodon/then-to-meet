@@ -5,6 +5,11 @@ export interface Person {
 	locked?: boolean;
 	/** ThenToMeet entries only: the account that responded under this name, if they were signed in. */
 	uid?: string;
+	/**
+	 * ThenToMeet entries only: the account took this name over after someone else added it (an
+	 * imported person's, say), so it can't take it out of the event the way it can one it added.
+	 */
+	claimed?: boolean;
 }
 
 export interface Slot {
@@ -33,8 +38,8 @@ export interface W2MEvent {
 	noTimes: Person[];
 	fetchedAt: number;
 	/**
-	 * Where the event lives. Missing means When2Meet, so everything already parsed or saved keeps
-	 * its meaning; ThenToMeet's own events (see `$lib/events/model`) say so.
+	 * Where the event lives. ThenToMeet's own events (see `$lib/events/model`) say so. Missing means
+	 * a When2Meet poll as parsed, which is only ever on its way to being imported, or the demo.
 	 */
 	source?: 'when2meet' | 'thentomeet';
 	/** For a ThenToMeet event imported from When2Meet, the ID of the poll it was copied from. */
@@ -43,6 +48,8 @@ export interface W2MEvent {
 	ownerId?: string;
 	/** ThenToMeet events only: accounts the owner made admins, who can manage it but not delete it. */
 	adminUids?: string[];
+	/** ThenToMeet events only: the event's groups of people, shared by everyone who opens it. */
+	groups?: PeopleGroup[];
 }
 
 /** A stretch of time as Unix seconds, `end` exclusive. */
@@ -58,7 +65,7 @@ export type Roles = Record<number, Role>;
 export interface PeopleGroup {
 	id: string;
 	name: string;
-	/** Person IDs, which are only stable within one poll, so groups belong to one event. */
+	/** Person IDs, which are only stable within one event, so groups belong to one event. */
 	members: number[];
 	/** Each member's role while this group is viewed; like the event's own roles, missing means required. */
 	roles?: Roles;

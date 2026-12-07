@@ -29,7 +29,7 @@
 			</p>
 			<div class="flex items-center gap-1">
 				<button class="btn btn-secondary btn-sm" onclick={() => tour.start({ hint: true })}>
-					Take the tour
+					Take tour
 				</button>
 				<button class="btn btn-ghost btn-sm" onclick={() => tour.decline()}>No thanks</button>
 			</div>

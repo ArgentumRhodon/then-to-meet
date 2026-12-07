@@ -108,6 +108,20 @@ describe('the recent list on sign-in', () => {
 		await loading;
 		expect(recent.loading).toBe(false);
 	});
+
+	it('says once the account’s list has been read, even if the read failed', async () => {
+		expect(recent.loaded).toBe(false);
+		mocks.userData.loadRecent.mockResolvedValue([]);
+		await recent.load();
+		expect(recent.loaded).toBe(true);
+
+		// Signed out, and someone else signs in: nothing is known about their list yet.
+		recent.clear();
+		expect(recent.loaded).toBe(false);
+		mocks.userData.loadRecent.mockRejectedValue(new Error('offline'));
+		await expect(recent.load()).rejects.toThrow('offline');
+		expect(recent.loaded).toBe(true);
+	});
 });
 
 describe('checking for news', () => {

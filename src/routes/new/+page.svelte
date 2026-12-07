@@ -131,8 +131,7 @@
 
 		{#if !accounts.enabled}
 			<div class="card mt-8 p-5 text-sm text-fg-2">
-				Events can’t be created on this ThenToMeet. <a class="link" href="/"
-					>Open a When2Meet poll</a
+				Events can’t be created on this ThenToMeet. <a class="link" href="/?e=demo">Open the demo</a
 				> instead.
 			</div>
 		{:else}
@@ -244,6 +243,8 @@
 					>
 						{missing?.text ?? ''}
 					</p>
+					<!-- Back to the start page, which is where this page is reached from. -->
+					<a class="btn btn-secondary h-10 px-5" href="/">Cancel</a>
 					<!-- aria-disabled, not disabled: it stays focusable and a press says what's missing. -->
 					<button
 						type="submit"

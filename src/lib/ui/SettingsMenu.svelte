@@ -22,9 +22,9 @@
 	import TimezoneList from './TimezoneList.svelte';
 
 	const OPTIONS = [
-		{ value: 'dark', label: 'Dark theme', icon: Moon },
-		{ value: 'light', label: 'Light theme', icon: Sun },
-		{ value: 'system', label: 'Match device theme', icon: Monitor }
+		{ value: 'dark', label: 'Dark', icon: Moon },
+		{ value: 'light', label: 'Light', icon: Sun },
+		{ value: 'system', label: 'Device', icon: Monitor }
 	] as const;
 
 	let open = $state(false);
@@ -147,7 +147,6 @@
 									/>
 									<span class="flex-1">
 										<span class="block text-13">Sign in with Google</span>
-										<span class="block text-xs text-fg-3">Keeps your events</span>
 									</span>
 								</button>
 							{/if}
@@ -214,7 +213,7 @@
 						>
 							<Compass class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
 							<span class="flex-1 text-13">
-								{hasEvent ? 'Take the tour' : 'Take the tour on a demo event'}
+								Take tour
 							</span>
 						</button>
 					</div>

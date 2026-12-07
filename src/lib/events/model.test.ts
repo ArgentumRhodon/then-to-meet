@@ -186,6 +186,31 @@ describe('toEvent', () => {
 		const event = toEvent('abc', doc, []);
 		expect(event.people).toEqual([]);
 		expect(event.slots).toHaveLength(3);
+		expect(event.groups).toBeUndefined();
+	});
+
+	it('carries the event’s groups, keeping only what is usable', () => {
+		const stored: EventDoc = {
+			...doc,
+			groups: JSON.stringify([
+				{ id: 'g', name: 'Leads', members: [1, 2], roles: { 2: 'skip' } },
+				'junk'
+			])
+		};
+		expect(toEvent('abc', stored, []).groups).toEqual([
+			{ id: 'g', name: 'Leads', members: [1, 2], roles: { 2: 'skip' } }
+		]);
+		// Anyone with the link writes that text, so text that isn't groups is none.
+		expect(toEvent('abc', { ...doc, groups: 'not json' }, []).groups).toBeUndefined();
+		expect(toEvent('abc', { ...doc, groups: '{"a":1}' }, []).groups).toBeUndefined();
+	});
+
+	it('marks a name an account took over after it was added', () => {
+		const entry = { personId: 1, name: 'Ada', uid: 'u1', available: [], updatedAt: 1 };
+		expect(toEvent('abc', doc, [{ ...entry, claimed: true }]).noTimes).toEqual([
+			{ id: 1, name: 'Ada', uid: 'u1', claimed: true }
+		]);
+		expect(toEvent('abc', doc, [entry]).noTimes).toEqual([{ id: 1, name: 'Ada', uid: 'u1' }]);
 	});
 });
 

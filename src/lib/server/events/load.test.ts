@@ -19,6 +19,7 @@ vi.mock('../w2m', () => ({
 }));
 
 import { NativeEventNotFound } from '$lib/events/model';
+import { getEvent } from '../w2m';
 import { CACHE_MS, clearEventCache, loadEvent } from './load';
 
 const ID = 'aB3dE5gH7jK9mN1pQ3sT';
@@ -69,6 +70,18 @@ describe('loading a ThenToMeet event on the server', () => {
 		await expect(loadEvent(ID)).rejects.toMatchObject({ status: 502 });
 		await loadEvent(ID);
 		expect(mocks.loadNativeEvent).toHaveBeenCalledTimes(2);
+	});
+
+	it('finds nothing at a When2Meet poll’s ID: a poll is imported, not opened', async () => {
+		await expect(loadEvent('12345678-AbCdE')).rejects.toMatchObject({ status: 404 });
+		expect(getEvent).not.toHaveBeenCalled();
+		expect(mocks.loadNativeEvent).not.toHaveBeenCalled();
+	});
+
+	it('makes the demo up without reading the store', async () => {
+		vi.mocked(getEvent).mockResolvedValueOnce({ id: 'demo' } as W2MEvent);
+		expect(await loadEvent('demo')).toEqual({ id: 'demo' });
+		expect(mocks.loadNativeEvent).not.toHaveBeenCalled();
 	});
 
 	it('does not keep a missing event either, so a new one shows up at once', async () => {

@@ -1,4 +1,5 @@
-import type { Person, Slot, W2MEvent } from '$lib/types';
+import type { PeopleGroup, Person, Slot, W2MEvent } from '$lib/types';
+import { readGroups } from './groups';
 import { MAX_PASSWORD } from './password';
 
 /*
@@ -40,6 +41,16 @@ export interface EventDoc {
 	 * counters above moving (so a join can't skip either). Only joins set it.
 	 */
 	lastJoin?: string;
+	/**
+	 * The response last taken out by someone removing their own entry, and the proof of its password
+	 * if it had one: the rules check both against the write that removes it (see `leaveEvent`).
+	 */
+	lastLeave?: { key: string; nonce?: string; proof?: string };
+	/**
+	 * The event's groups of people, which everyone with the link sees and can change, as JSON text
+	 * (see ./groups.ts for why it's text). Missing when there never were any.
+	 */
+	groups?: string;
 	source: EventSource;
 	/** Milliseconds. */
 	createdAt: number;
@@ -51,6 +62,12 @@ export interface ResponseDoc {
 	name: string;
 	/** The account that joined under this name, if they were signed in; null otherwise. */
 	uid: string | null;
+	/**
+	 * Set, for good, when an account takes over a name that was already here with no account. The
+	 * rules require it then and refuse it otherwise: it's what keeps taking a name over from being
+	 * a way to remove it (see `leaveEvent`).
+	 */
+	claimed?: true;
 	/** Start of each slot this person can make. Empty if they haven't marked any. */
 	available: number[];
 	updatedAt: number;
@@ -155,6 +172,7 @@ export const toEvent = (
 		const person: Person = { id: r.personId, name: r.name };
 		if (r.salt !== undefined) person.locked = true;
 		if (r.uid) person.uid = r.uid;
+		if (r.claimed) person.claimed = true;
 		(r.available.length ? people : noTimes).push(person);
 		for (const time of r.available) {
 			const list = free.get(time);
@@ -176,6 +194,8 @@ export const toEvent = (
 		ownerId: doc.ownerId
 	};
 	if (doc.adminUids?.length) event.adminUids = [...doc.adminUids];
+	const groups = readGroups(doc.groups);
+	if (groups.length) event.groups = groups;
 	if (doc.source.type === 'when2meet') event.importedFrom = doc.source.id;
 	return event;
 };

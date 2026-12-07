@@ -74,6 +74,16 @@ describe('sameContent', () => {
 		expect(sameContent(event({ adminUids: [] }), event())).toBe(true);
 	});
 
+	it('notices a change to the groups', () => {
+		const leads = { id: 'g', name: 'Leads', members: [1], roles: {} };
+		expect(sameContent(event(), event({ groups: [leads] }))).toBe(false);
+		expect(sameContent(event({ groups: [leads] }), event({ groups: [{ ...leads }] }))).toBe(true);
+		expect(
+			sameContent(event({ groups: [leads] }), event({ groups: [{ ...leads, members: [1, 2] }] }))
+		).toBe(false);
+		expect(sameContent(event({ groups: [] }), event())).toBe(true);
+	});
+
 	it('notices a title, a person, a lock, or anyone’s times changing', () => {
 		expect(sameContent(event(), event({ title: 'U' }))).toBe(false);
 		expect(sameContent(event(), event({ noTimes: [{ id: 3, name: 'Cy' }] }))).toBe(false);

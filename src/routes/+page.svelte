@@ -2,9 +2,11 @@
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
+	import ImportView from '$lib/components/ImportView.svelte';
 	import Landing from '$lib/components/Landing.svelte';
 	import LoadingView from '$lib/components/LoadingView.svelte';
 	import Workspace from '$lib/components/Workspace.svelte';
+	import { isImportableId } from '$lib/events/id';
 	import { readShareParams } from '$lib/share/url';
 	import { app } from '$lib/state/app.svelte';
 	import type { PageProps } from './$types';
@@ -14,7 +16,8 @@
 	// The URL is the source of truth for which event is open; everything else syncs back into it.
 	afterNavigate(({ to }) => {
 		const share = readShareParams(to?.url ?? page.url);
-		if (!share.id) {
+		// A When2Meet poll isn't opened as it is; its link leads to importing it (see ImportView).
+		if (!share.id || isImportableId(share.id)) {
 			app.reset();
 		} else if (share.id !== app.event?.id) {
 			// On a first page load the server has usually fetched the event already.
@@ -37,13 +40,16 @@
 	});
 
 	const pendingId = $derived(readShareParams(page.url).id);
+	const importId = $derived(pendingId && isImportableId(pendingId) ? pendingId : null);
 	const name = $derived(app.event?.title ?? data.preview?.title);
 	const title = $derived(
-		name
-			? `${name} · ThenToMeet`
-			: app.status === 'error' && app.error
-				? 'Event not found · ThenToMeet'
-				: 'ThenToMeet'
+		importId
+			? 'Import from When2Meet · ThenToMeet'
+			: name
+				? `${name} · ThenToMeet`
+				: app.status === 'error' && app.error
+					? 'Event not found · ThenToMeet'
+					: 'ThenToMeet'
 	);
 </script>
 
@@ -55,7 +61,7 @@
 	<meta
 		property="og:description"
 		content={data.preview?.description ??
-			"Find the best time to meet from any When2Meet poll: choose who's required, rank times, and share the result."}
+			"One poll, the best time for every group: choose who's required, compare times, and share the result."}
 	/>
 	<!-- An event's heatmap, or the logo for a link that isn't to one. -->
 	<meta property="og:image" content={data.image ?? `${page.url.origin}/brand/share.png`} />
@@ -69,7 +75,11 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-{#if app.event}
+{#if importId}
+	{#key importId}
+		<ImportView id={importId} />
+	{/key}
+{:else if app.event}
 	<Workspace />
 {:else if pendingId && app.status !== 'error'}
 	<LoadingView />

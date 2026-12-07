@@ -14,18 +14,22 @@ const event = (id: string): W2MEvent => ({
 });
 
 describe('buildReminder', () => {
-	it('names everyone and links the poll', () => {
-		const text = buildReminder(event('123-abc'), [
+	it('names everyone', () => {
+		const text = buildReminder(event('AbCdEfGhIjKlMnOpQrSt'), [
 			{ id: 1, name: 'Carrie' },
 			{ id: 2, name: 'Daniel' },
 			{ id: 3, name: 'Lucas' }
 		]);
-		expect(text).toMatch(/^Hi Carrie, Daniel, and Lucas! You signed in to “Team sync”/);
-		expect(text).toMatch(/Could you add yours\? https:\/\/www\.when2meet\.com\/\?123-abc$/);
+		expect(text).toMatch(/^Hi Carrie, Daniel, and Lucas! You joined “Team sync”/);
+		expect(text).toMatch(/Could you add yours\?$/);
 	});
 
-	it('sends people to ThenToMeet for one of its own events', () => {
-		const own: W2MEvent = { ...event('AbCdEfGhIjKlMnOpQrSt'), source: 'thentomeet' };
+	it('sends people to the event on ThenToMeet, also for one imported from When2Meet', () => {
+		const own: W2MEvent = {
+			...event('AbCdEfGhIjKlMnOpQrSt'),
+			source: 'thentomeet',
+			importedFrom: '123-abc'
+		};
 		const text = buildReminder(
 			own,
 			[{ id: 1, name: 'Carrie' }],

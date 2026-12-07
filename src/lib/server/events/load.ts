@@ -4,6 +4,7 @@ import { loadNativeEvent } from '$lib/events/store';
 import { accountsEnabled } from '$lib/firebase/config';
 import { getClientDb } from '$lib/firebase/client';
 import type { W2MEvent } from '$lib/types';
+import { DEMO_ID } from '$lib/w2m/id';
 import { EventLoadError, getEvent } from '../w2m';
 
 /** Longest to wait on Firestore, which otherwise retries for the better part of a minute. */
@@ -23,17 +24,17 @@ const cache = new Map<string, { at: number; event: Promise<W2MEvent> }>();
 export const clearEventCache = () => cache.clear();
 
 /**
- * Loads an event from wherever it lives: When2Meet (fetched and parsed, as always) or ThenToMeet's
- * own store. Both come back as the same `W2MEvent`, so nothing past this point cares which. The
+ * Loads an event the app can open: one of ThenToMeet's own, from its store, or the demo. The
  * server reads Firestore as a signed-out visitor, which the rules allow for anyone with the link.
+ * A When2Meet poll is not an event here until it's imported, so its ID finds nothing.
  */
 export const loadEvent = (
 	id: string,
 	fetcher: typeof fetch = fetch,
 	options: { fresh?: boolean; reread?: boolean } = {}
 ): Promise<W2MEvent> => {
-	if (!isNativeEventId(id)) return getEvent(id, fetcher, { fresh: options.fresh });
-	if (!accountsEnabled()) {
+	if (id === DEMO_ID) return getEvent(id, fetcher, { fresh: options.fresh });
+	if (!isNativeEventId(id) || !accountsEnabled()) {
 		return Promise.reject(new EventLoadError(404, 'No event found at that link.'));
 	}
 	const now = Date.now();

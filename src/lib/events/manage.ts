@@ -26,14 +26,16 @@ import {
 	type ResponseEntry,
 	type ResyncReport
 } from './model';
+import type { SessionUser } from '$lib/firebase/user';
 import type { W2MEvent } from '$lib/types';
 import { deriveSecret, MAX_PASSWORD, newNonce, newSalt, proofFor } from './password';
 
 /*
  * What an event's owner and admins can do beyond the everyday (see store.ts; admins can do all of
- * it but delete the event, transfer it, or choose the admins), and what a person with a
+ * it but delete the event, transfer it, or choose the admins), what a person with a
  * password can do to it, which is change it (a password is only set when a name is first added,
- * in store.ts, and is never added later or taken off). All of it is enforced by firestore.rules; these
+ * in store.ts, and is never added later or taken off), and how anyone takes their own entry out
+ * of an event. All of it is enforced by firestore.rules; these
  * just do the writes the rules expect, in the order and groupings they need.
  */
 
@@ -101,6 +103,88 @@ export const deleteEntry = async (
 	});
 	await batch.commit();
 	return true;
+};
+
+/**
+ * Takes someone's own entry out of an event, with its times and its password if it has one.
+ * Only an entry that can be shown to be the asker's: the account it responded under removes it,
+ * and so does anyone who knows its password. Any other name, whether it has no account and no
+ * password or is tied to someone else's account, is refused (`InvalidInput`): those are for the
+ * owner and admins, who remove anyone, as `deleteEntry` does.
+ *
+ * It's one write: the entry goes, and the event's count drops by one and names it in `lastLeave`,
+ * which is also where a password's proof travels, since a delete carries nothing. An account
+ * leaving its only entry comes off the event's members, so the event leaves its list; the owner
+ * and admins stay. Returns whether there was an entry to remove.
+ */
+export const leaveEvent = async (
+	db: Firestore,
+	user: SessionUser | null,
+	eventId: string,
+	name: string,
+	password: string | null = null
+): Promise<boolean> => {
+	const key = responseKey(name);
+	const ref = eventRef(db, eventId);
+	const entryRef = responseRef(db, eventId, key);
+	// A transaction can't run a query, so whether the account has another entry is asked first.
+	let others = false;
+	if (user) {
+		const found = await getDocs(
+			query(collection(db, 'events', eventId, 'responses'), where('uid', '==', user.uid), limit(2))
+		);
+		others = found.docs.some((d) => d.id !== key);
+	}
+
+	let locked = false;
+	try {
+		return await runTransaction(db, async (tx) => {
+			const [eventSnap, entrySnap] = await Promise.all([tx.get(ref), tx.get(entryRef)]);
+			if (!eventSnap.exists()) throw new NativeEventNotFound();
+			if (!entrySnap.exists()) return false;
+			const event = eventSnap.data() as EventDoc;
+			const entry = entrySnap.data() as ResponseDoc;
+			// The account's own only if it added the name. One it took over later was somebody
+			// else's to begin with, and stays the owner's or an admin's to remove.
+			const own = user !== null && entry.uid === user.uid && !entry.claimed;
+			const manages =
+				user !== null && (event.ownerId === user.uid || !!event.adminUids?.includes(user.uid));
+
+			const lastLeave: NonNullable<EventDoc['lastLeave']> = { key };
+			locked = false;
+			if (!own && !manages) {
+				if (entry.salt !== undefined) {
+					locked = true;
+					if (!password) throw new PasswordRequired();
+					const secret = await deriveSecret(password, entry.salt);
+					lastLeave.nonce = newNonce();
+					lastLeave.proof = await proofFor(secret, entry.nonce ?? '', lastLeave.nonce);
+				} else {
+					throw new InvalidInput(
+						!entry.uid
+							? 'That name has no account or password, so only the event’s owner or an admin can remove it.'
+							: user !== null && entry.uid === user.uid
+								? 'That name was already here when you took it over, so only the event’s owner or an admin can remove it.'
+								: 'That name belongs to an account. Sign in as it to remove it, or ask the event’s owner or an admin.'
+					);
+				}
+			}
+
+			tx.delete(entryRef);
+			if (entry.salt !== undefined) tx.delete(secretRef(db, eventId, key));
+			tx.update(ref, {
+				responseCount: event.responseCount - 1,
+				updatedAt: Date.now(),
+				lastLeave,
+				...(own && !manages && !others ? { memberUids: arrayRemove(user.uid) } : {})
+			});
+			return true;
+		});
+	} catch (e) {
+		// The rules turn a proof that doesn't match down as a plain denial.
+		if (locked && (e as { code?: string }).code === 'permission-denied') throw new WrongPassword();
+		throw e;
+	}
 };
 
 const checkNewPassword = (password: string) => {

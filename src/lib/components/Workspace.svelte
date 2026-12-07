@@ -83,8 +83,8 @@
 		class="relative z-10 border-b border-line bg-panel [grid-area:side] lg:overflow-y-auto lg:border-r lg:border-b-0"
 		aria-label={layout.resultsInSide ? 'Best times and people' : 'People'}
 	>
-		<!-- ThenToMeet's own events are answered right here (When2Meet's on When2Meet). Responding is
-		     what most visitors came to do, so it leads the people column. -->
+		<!-- Events are answered right here (the demo has nobody to answer for). Responding is what
+		     most visitors came to do, so it leads the people column. -->
 		{#if app.event?.source === 'thentomeet'}
 			<RespondCard />
 		{/if}

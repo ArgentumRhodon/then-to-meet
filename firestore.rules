@@ -11,7 +11,17 @@ rules_version = '2';
 //     aren't theirs. From then on every change to the entry has to prove it knows the password
 //     (see src/lib/events/password.ts for how, and why the proof can't just be copied from the
 //     public entry). It can be changed with the current one, and it can't be taken off: it goes
-//     only when the owner or an admin removes the entry.
+//     only when the entry does.
+//   - People can take themselves out of an event when the entry can be shown to be theirs: an
+//     account removes the entry it added, and a password removes the entry it locks. Any other
+//     name (no account and no password, someone else's account, or one an account took over
+//     after it was added) is only removed by the owner or an admin: anyone with the link can
+//     rewrite such a name's times, but not take it out.
+//   - Anyone with the link can change the event's groups of people, signed in or not: they're the
+//     event's own, the same for everyone who opens it, and no more private than its times.
+//   - What anyone with the link writes is held to a shape and a size: a response's times have to
+//     be the event's own, the groups are one bounded piece of text, and the event's "last
+//     changed" is a number.
 //   - An account is only needed to create an event, which makes it the owner. Owners can edit and
 //     delete their event and delete responses (which is how a forgotten password is dealt with);
 //     nobody else can.
@@ -23,8 +33,9 @@ rules_version = '2';
 //   - Limits, so a public link can't be turned into a way to fill the database: a new event's fields
 //     are checked for type and size, and an event holds at most 500 people unless its owner or an
 //     admin adds more. Joining is one write that adds the response and moves the event's counters by one
-//     (and names that response in `lastJoin`), so neither can happen without the other. Only the
-//     owner and admins can lower the counters.
+//     (and names that response in `lastJoin`), so neither can happen without the other. Leaving
+//     is the same the other way: the count drops by one in the write that removes the one entry
+//     `lastLeave` names. Otherwise only the owner and admins can lower the counters.
 //   - Anyone can make a short link, signed in or not, as anyone can share a long one. A short link
 //     is a share link's query string kept under a code, and the code has to be the start of the
 //     query's hash, so a code can only ever lead to the one link it was made from.
@@ -85,6 +96,16 @@ service cloud.firestore {
             .hasOnly([request.auth.uid]);
       }
 
+      // A signed-in user taking themselves, and no one else, off memberUids, as when they remove
+      // their own entry. The owner is always a member.
+      function removesOnlySelf() {
+        return signedIn()
+          && request.auth.uid != resource.data.ownerId
+          && resource.data.memberUids.hasAll(request.resource.data.memberUids)
+          && resource.data.memberUids.toSet().difference(request.resource.data.memberUids.toSet())
+            .hasOnly([request.auth.uid]);
+      }
+
       allow get: if true;
       allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
 
@@ -121,6 +142,38 @@ service cloud.firestore {
           && existsAfter(responsePath(after.lastJoin));
       }
 
+      // Someone taking an entry out (see the responses rules for whose): the count drops by one,
+      // and `lastLeave` names the one response that goes with it, along with the proof of its
+      // password if it has one, since a delete has nowhere of its own to carry one.
+      function leavesWithResponse() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.responseCount == before.responseCount - 1
+          && after.responseCount >= 0
+          && after.lastLeave is map
+          && after.lastLeave.keys().hasOnly(['key', 'nonce', 'proof'])
+          && after.lastLeave.key is string
+          && (!('nonce' in after.lastLeave)
+            || (after.lastLeave.nonce is string && after.lastLeave.nonce.size() == 32))
+          && (!('proof' in after.lastLeave)
+            || (after.lastLeave.proof is string && after.lastLeave.proof.size() == 64))
+          && exists(responsePath(after.lastLeave.key))
+          && !existsAfter(responsePath(after.lastLeave.key));
+      }
+
+      // The event's groups, replaced as a whole and nothing else with them. Rules can't loop over
+      // a list to check what's in it, so the groups are kept as one piece of JSON text, which
+      // has a length these rules can hold down; the app reads it back with care
+      // (src/lib/events/groups.ts).
+      function setsGroups() {
+        return request.resource.data.groups is string && request.resource.data.groups.size() <= 200000;
+      }
+
+      // Whoever isn't the owner or an admin only ever notes when the event changed, as a time.
+      function stamped() {
+        return request.resource.data.updatedAt is number;
+      }
+
       allow create: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
         && request.auth.uid in request.resource.data.memberUids
@@ -129,24 +182,38 @@ service cloud.firestore {
       allow update: if ownsEvent()
         || adminUpdates()
         // An edit to someone's times, which only notes when the event last changed.
-        || changed().hasOnly(['updatedAt'])
-        || (changed().hasOnly(['updatedAt', 'memberUids']) && addsOnlySelf())
+        || (changed().hasOnly(['updatedAt']) && stamped())
+        || (changed().hasOnly(['groups']) && setsGroups())
+        || (changed().hasOnly(['updatedAt', 'memberUids']) && stamped() && addsOnlySelf())
         || (changed().hasOnly(['nextPersonId', 'responseCount', 'updatedAt', 'lastJoin'])
+          && stamped()
           && joinsWithResponse())
         || (changed().hasOnly(['nextPersonId', 'responseCount', 'updatedAt', 'lastJoin', 'memberUids'])
+          && stamped()
           && addsOnlySelf()
-          && joinsWithResponse());
+          && joinsWithResponse())
+        || (changed().hasOnly(['responseCount', 'updatedAt', 'lastLeave'])
+          && stamped()
+          && leavesWithResponse())
+        || (changed().hasOnly(['responseCount', 'updatedAt', 'lastLeave', 'memberUids'])
+          && stamped()
+          && removesOnlySelf()
+          && leavesWithResponse());
 
       allow delete: if ownsEvent();
 
       match /responses/{responseId} {
         function validResponse() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['personId', 'name', 'uid', 'available', 'updatedAt', 'salt', 'nonce', 'proof'])
+          return d.keys().hasOnly(['personId', 'name', 'uid', 'claimed', 'available', 'updatedAt', 'salt', 'nonce', 'proof'])
             && d.keys().hasAll(['personId', 'name', 'uid', 'available', 'updatedAt'])
             && d.personId is int
             && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+            && d.updatedAt is number
+            && (!('claimed' in d) || d.claimed == true)
+            // Only times the event has, which also keeps anything else out of the list.
             && d.available is list && d.available.size() <= 5000
+            && d.available.hasOnly(getAfter(eventPath()).data.slots)
             && (('salt' in d) == ('nonce' in d))
             && (!('salt' in d) || (d.salt is string && d.salt.size() <= 80))
             && (!('nonce' in d) || (d.nonce is string && d.nonce.size() == 32))
@@ -166,13 +233,20 @@ service cloud.firestore {
         }
 
         // A response keeps its person ID and its account. The one change to who it belongs to is a
-        // signed-in user taking over a name no account has claimed yet.
+        // signed-in user taking over a name no account has claimed yet, which marks the entry
+        // `claimed` for good: the account didn't add the name, so it can't be shown to be its
+        // own, and taking it over mustn't be a way to take it out (see `allow delete`).
         function sameOwner() {
+          let was = resource.data.get('claimed', false);
+          let now = request.resource.data.get('claimed', false);
           return request.resource.data.personId == resource.data.personId
-            && (request.resource.data.uid == resource.data.uid
+            && (
+              (request.resource.data.uid == resource.data.uid && now == was)
               || (resource.data.uid == null
                 && signedIn()
-                && request.resource.data.uid == request.auth.uid));
+                && request.resource.data.uid == request.auth.uid
+                && now == true)
+            );
         }
 
         // The owner and admins add people freely (an import brings a whole poll). Anyone else adds
@@ -202,6 +276,7 @@ service cloud.firestore {
           && existsAfter(eventPath())
           && (managesEventAfter() || joins())
           && !('proof' in request.resource.data)
+          && !('claimed' in request.resource.data)
           && (!('salt' in request.resource.data) || existsAfter(secretPath(responseId)))
           && (request.resource.data.uid == null
             || (signedIn() && request.resource.data.uid == request.auth.uid));
@@ -229,13 +304,41 @@ service cloud.firestore {
               && getAfter(secretPath(responseId)).data.secret != get(secretPath(responseId)).data.secret)
           );
 
-        allow delete: if managesEventDoc();
+        // Leaving: the entry goes in the same write as the event's count, which drops by one and
+        // names this entry in `lastLeave`, so the count can't fall without it or by more than it.
+        function leaves() {
+          let before = get(eventPath()).data;
+          let after = getAfter(eventPath()).data;
+          return after.responseCount == before.responseCount - 1
+            && after.lastLeave.key == responseId;
+        }
+
+        // The same proof a change to a locked entry carries, kept in the event's `lastLeave`.
+        function provesPasswordToLeave() {
+          let leave = getAfter(eventPath()).data.lastLeave;
+          return ('nonce' in leave) && ('proof' in leave)
+            && leave.nonce != resource.data.nonce
+            && leave.proof == hashing.sha256(
+              get(secretPath(responseId)).data.secret + '|' + resource.data.nonce + '|' + leave.nonce
+            ).toHexString().lower();
+        }
+
+        // The owner and admins remove anyone. Anyone else removes only an entry they can show is
+        // theirs: the one their account added, or one whose password they know. A name with
+        // neither can't be shown to be anyone's, so it's the owner's or an admin's to remove, and
+        // that includes a name an account took over after someone else added it (`claimed`).
+        allow delete: if managesEventDoc()
+          || (leaves() && (
+            (signedIn()
+              && resource.data.uid == request.auth.uid
+              && !resource.data.get('claimed', false))
+            || (('salt' in resource.data) && provesPasswordToLeave())
+          ));
       }
 
       // The secret behind an entry's password. Nobody reads it; the rules above do. It's created
       // only along with a new entry that has a password, only ever replaced as part of a change to
-      // that entry's password that proves the old one, and only deleted by the event's owner or an
-      // admin, who delete the entry with it.
+      // that entry's password that proves the old one, and only deleted along with its entry.
       match /secrets/{secretId} {
         function entryBefore() {
           return get(responsePath(secretId)).data;
@@ -271,13 +374,15 @@ service cloud.firestore {
             resource.data.secret + '|' + entryBefore().nonce + '|' + entryAfter().nonce
           ).toHexString().lower();
 
-        // Deleted by the owner or an admin, who delete the entry too. Nobody else: a password
-        // isn't taken off an entry, even by someone who knows it.
-        allow delete: if managesEventDoc();
+        // Deleted by the owner or an admin, who delete the entry too, or in the write that removes
+        // its entry (which has rules of its own). Never on its own: a password isn't taken off an
+        // entry that stays, even by someone who knows it.
+        allow delete: if managesEventDoc()
+          || (exists(responsePath(secretId)) && !existsAfter(responsePath(secretId)));
       }
     }
 
-    // A user's own settings, and their setup and groups for each event they've opened.
+    // A user's own settings, and their setup for each event they've opened.
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
 

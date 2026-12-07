@@ -42,6 +42,8 @@
 	let roles = $state<Roles>({});
 
 	const attendance = $derived(slotAttendance(event, roles));
+	/** Whether any time has everyone required but not everyone, which the heatmap stripes. */
+	const anyPartial = $derived(attendance.partial.some(Boolean));
 	const best = $derived(findBestTimes(event, grid, roles, DURATION));
 	/** The first time everyone can make, or else the first that every required person can. */
 	const top = $derived(best.everyone[0] ?? best.required[0] ?? null);
@@ -118,7 +120,13 @@
 			{/each}
 		</ul>
 
-		<div class="flex gap-2 bg-canvas p-4" role="img" aria-label="Heatmap of when people are free">
+		<div
+			class="flex gap-2 bg-canvas px-4 pt-4 pb-3"
+			role="img"
+			aria-label="Heatmap of when people are free{anyPartial
+				? ', striped where everyone required is free'
+				: ''}"
+		>
 			<div
 				class="relative w-10 shrink-0 font-mono text-[0.625rem] text-fg-3"
 				style:margin-top="1.5rem"
@@ -132,37 +140,47 @@
 					</span>
 				{/each}
 			</div>
-			<div
-				class="grid min-w-0 flex-1 gap-1"
-				style:grid-template-columns="repeat({grid.days.length}, minmax(0, 1fr))"
-			>
-				{#each grid.days as day, d (day.key)}
-					<div class="min-w-0">
-						<p class="h-6 truncate text-center text-11 text-fg-3">{day.weekday}</p>
-						<div class="relative">
-							<div class="overflow-hidden rounded-[5px]">
-								{#each grid.rows as row (row.minute)}
-									{@const slot = day.slotByMinute.get(row.minute)}
+			<div class="min-w-0 flex-1">
+				<div
+					class="grid gap-1"
+					style:grid-template-columns="repeat({grid.days.length}, minmax(0, 1fr))"
+				>
+					{#each grid.days as day, d (day.key)}
+						<div class="min-w-0">
+							<p class="h-6 truncate text-center text-11 text-fg-3">{day.weekday}</p>
+							<div class="relative">
+								<div class="overflow-hidden rounded-[5px]">
+									{#each grid.rows as row (row.minute)}
+										{@const slot = day.slotByMinute.get(row.minute)}
+										<div
+											class="cell"
+											class:hour={row.hour}
+											style:height="{ROW}px"
+											class:partial={slot !== undefined && attendance.partial[slot]}
+											style:--base={slot === undefined
+												? 'transparent'
+												: heatColor(attendance.counts[slot], attendance.total)}
+										></div>
+									{/each}
+								</div>
+								{#if outline?.day === d}
 									<div
-										class="cell"
-										class:hour={row.hour}
-										style:height="{ROW}px"
-										style:background={slot === undefined
-											? 'transparent'
-											: heatColor(attendance.counts[slot], attendance.total)}
+										class="pick"
+										style:top="{outline.top}px"
+										style:height="{outline.height}px"
 									></div>
-								{/each}
+								{/if}
 							</div>
-							{#if outline?.day === d}
-								<div
-									class="pick"
-									style:top="{outline.top}px"
-									style:height="{outline.height}px"
-								></div>
-							{/if}
 						</div>
-					</div>
-				{/each}
+					{/each}
+				</div>
+				<!-- Always its height, so the card doesn't move as the stripes come and go. -->
+				<p class="mt-2 flex h-3.5 items-center justify-end gap-1.5 text-11 text-fg-3">
+					{#if anyPartial}
+						<span class="partial h-2.5 w-4 rounded-[2px]" style:--base={heatColor(3, 4)}></span>
+						All required free
+					{/if}
+				</p>
 			</div>
 		</div>
 	</div>
@@ -185,7 +203,23 @@
 
 <style>
 	.cell {
+		background: var(--base);
 		transition: background-color 200ms ease-out;
+	}
+	/* Everyone required is free but someone optional is not: the real heatmap's stripes, with a tile
+	   one row tall so they run unbroken down a column. */
+	.partial {
+		background:
+			linear-gradient(
+					135deg,
+					var(--heat-high) 25%,
+					transparent 25% 50%,
+					var(--heat-high) 50% 75%,
+					transparent 75%
+				)
+				0 0 / 8px 8px,
+			linear-gradient(var(--heat-veil), var(--heat-veil)),
+			var(--base, var(--heat-0));
 	}
 	.cell.hour:not(:first-child) {
 		box-shadow: inset 0 1px 0 color-mix(in oklab, var(--canvas) 55%, transparent);

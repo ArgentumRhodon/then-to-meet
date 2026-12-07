@@ -19,6 +19,11 @@ class Dashboard {
 	 */
 	yours = $derived(this.#read.filter((e) => !recent.deleted.has(e.id)));
 	loading = $state(false);
+	/**
+	 * The account whose events have been read (or whose read gave up), so having none listed means
+	 * the account has none rather than that nobody has looked yet.
+	 */
+	readFor = $state<string | null>(null);
 	#uid: string | null = null;
 	#readAt = 0;
 
@@ -29,6 +34,7 @@ class Dashboard {
 			this.#uid = uid;
 			this.#read = [];
 			this.#readAt = 0;
+			this.readFor = null;
 		}
 		if (uid && Date.now() - this.#readAt >= PULSE_MAX_AGE) {
 			this.loading = true;
@@ -43,6 +49,7 @@ class Dashboard {
 				// The section stays as it was; the recent list still works.
 			} finally {
 				this.loading = false;
+				if (uid === this.#uid) this.readFor = uid;
 			}
 		}
 		await recent.check();

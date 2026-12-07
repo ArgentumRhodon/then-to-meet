@@ -21,6 +21,11 @@ class RecentEvents {
 	/** Whether the account's list is being read. */
 	loading = $state(false);
 	/**
+	 * Whether the signed-in account's list has been read (or the read gave up), so an empty list
+	 * means the account has none rather than that nobody has looked yet.
+	 */
+	loaded = $state(false);
+	/**
 	 * The latest counts for listed ThenToMeet events, by ID, which the home page compares with
 	 * each one's overview to say who's new. Read when someone signs in and when the home page
 	 * shows, and kept current while an event is open.
@@ -36,6 +41,7 @@ class RecentEvents {
 	/** Replaces the list with the account's, once someone is signed in. */
 	async load() {
 		this.loading = true;
+		this.loaded = false;
 		try {
 			const saved = await userData.loadRecent();
 			// Anything opened while the list was loading stays on top.
@@ -45,6 +51,7 @@ class RecentEvents {
 				.slice(0, RECENT_MAX);
 		} finally {
 			this.loading = false;
+			this.loaded = true;
 		}
 		void this.check();
 	}
@@ -80,6 +87,7 @@ class RecentEvents {
 	/** Empties the list, when someone signs out, so the next person on this browser doesn't see it. */
 	clear() {
 		this.items = [];
+		this.loaded = false;
 		this.pulses = {};
 		this.#pulsedAt.clear();
 	}

@@ -26,7 +26,10 @@
 	const others = $derived(
 		dashboard.yours.filter((e) => !recent.items.some((item) => item.id === e.id))
 	);
-	/** Signed in and still reading: placeholders keep the page from jumping when cards arrive. */
+	/**
+	 * Signed in with no cards yet and the recent list still being read (the account's own events
+	 * got here first): placeholders keep the page from jumping when the cards arrive.
+	 */
 	const pending = $derived(
 		!!accounts.user && !recent.items.length && (recent.loading || dashboard.loading)
 	);
@@ -82,16 +85,16 @@
 			</p>
 		</div>
 		{#if accounts.enabled}
-			<!-- Outlined: opening a poll is the page's one filled action, as on the start page. -->
-			<a class="btn btn-secondary" href="/new">
-				<Plus class="size-4 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
+			<!-- The page's one filled action, as on the start page; importing a poll is outlined. -->
+			<a class="btn btn-primary" href="/new">
+				<Plus class="size-4 pointer-coarse:size-5" aria-hidden="true" />
 				New event
 			</a>
 		{/if}
 	</div>
 
 	<div class="mt-6 max-w-xl">
-		<LinkInput autofocus onsubmit={openEvent} />
+		<LinkInput quiet label="Import a When2Meet poll" onsubmit={openEvent} />
 		{#if app.error}
 			<div
 				class="mt-3 flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
@@ -156,7 +159,7 @@
 				</button>
 			{/if}
 		{:else}
-			<p class="text-sm text-fg-2">Events you open are listed here.</p>
+			<p class="text-sm text-fg-2">Events you've opened recently are listed here.</p>
 		{/if}
 	</section>
 

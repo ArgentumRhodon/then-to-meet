@@ -5,6 +5,13 @@ change/removal, the emulator rules tests) are committed. The latest round, uncom
 availability picker's touch mode and sticky headers, **Update from When2Meet**, **Transfer
 ownership**, stale recents, **abuse limits** and **lower read costs**.
 
+> **2026-12-06 (uncommitted): two design changes, and `firestore.rules` changed, so redeploy it.**
+> (1) When2Meet polls are no longer opened as they are: a poll's link leads to an import page, and
+> the imported copy is what opens. (2) Groups belong to the event, not to an account. Both are
+> described under "Import-only When2Meet, and groups on the event" below, which wins over anything
+> older in this file that says otherwise. Until the new rules are deployed, saving a group is
+> refused for everyone but the event's owner and admins (the app says it couldn't save).
+>
 > **2026-12-05 (uncommitted): `firestore.rules` changed, so redeploy it.** A password is now chosen
 > only when a name is first added (Add your times) and can only be changed after that:
 > **Add password…** / `addPassword` and **Remove the password** / `removePassword` are gone, and
@@ -32,10 +39,11 @@ ownership**, stale recents, **abuse limits** and **lower read costs**.
 
 ## What this work is
 
-ThenToMeet used to only read When2Meet polls. It now also has events of its own, backed by Firebase
-Auth + Firestore, **without ever breaking the When2Meet path**.
+ThenToMeet used to only read When2Meet polls. It now has events of its own, backed by Firebase
+Auth + Firestore. Until 2026-12-06 a poll could also still be opened directly; now it has to be
+imported (see "Import-only When2Meet, and groups on the event").
 
-- Accounts are optional. With no `PUBLIC_FIREBASE_*` env, the app behaves exactly as before.
+- With no `PUBLIC_FIREBASE_*` env there is nowhere to keep events, so only the demo opens.
 - ThenToMeet events are turned into the same `W2MEvent` shape When2Meet polls parse into, so the
   heatmap, best times, groups, sharing and link previews work on them unchanged.
 - Firebase project ID is `then-to-meet`. The user filled the web config into `.env` themselves
@@ -56,12 +64,13 @@ Auth + Firestore, **without ever breaking the When2Meet path**.
    passwords for time-entry only." Don't bring it back in any form (not for the account that
    claimed the name, not for owners or admins). Since a removed password could then never be put
    back, the user also had **removing** a password dropped the same day: a password can be
-   changed, and otherwise stays until the owner or an admin removes the entry.
+   changed, and otherwise stays until the entry goes (removed by the owner or an admin, or by
+   its own person leaving; see "Leaving an event").
 4. **Imports are per-user snapshots.** Importing a When2Meet poll gives _that user_ their own copy
    (ID = hash of uid + poll ID), idempotent per user. Importing never makes anyone else a participant.
    The user explicitly liked this.
-5. **No browser storage.** Theme, heatmap palette, recent events, per-event setup and groups live in
-   Firestore. Signed-out visitors keep state in memory for the visit only. No `localStorage`, with
+5. **No browser storage.** Theme, heatmap palette, recent events and per-event setup live in the
+   account in Firestore (groups live on the event since 2026-12-06, decision 8). Signed-out visitors keep state in memory for the visit only. No `localStorage`, with
    two exceptions: the first sign-in on a browser moves any older saved data into the account and
    clears it, and `ttm:toured` marks that the tour was taken or declined in this browser (the user
    asked for this one, 2026-12-05; see "Tour").
@@ -72,6 +81,13 @@ Auth + Firestore, **without ever breaking the When2Meet path**.
    and there are no uppercase "eyebrow" labels. The heatmap follows the theme. Keep new UI
    consistent with them.
 7. The user approved installing a portable JDK (see "How to run") so the emulator can run here.
+8. **When2Meet polls must be imported, and groups are saved on the event** (2026-12-06). The user:
+   "I don't want to 'support' when2meet events separately anymore. Instead, people who open
+   when2meet events in thentomeet must import them to use the app with that data. Let's also
+   ensure groups are saved on the event, it makes no sense to save that to a user." Don't bring
+   back opening a poll directly, or per-account groups. Nothing is carried over from before
+   this: the user, later the same day, "I don't need groups to survive across versions because
+   this app is still unreleased." Don't add migrations for it.
 
 ## Architecture map
 
@@ -117,7 +133,9 @@ rules-tests/                    emulator tests (see "How to run"); vitest.rules.
 ```
 
 Request flow: `app.load(id)` -> `fetchEvent`: native IDs read Firestore through `accounts.loadEvent`;
-When2Meet IDs still go through `/api/event/[id]`. `+page.server.ts` and `og.png` use `loadEvent`.
+the demo comes from `/api/event/demo`; a When2Meet ID is refused (the page shows `ImportView` for
+it and never calls `load`). `+page.server.ts` and `og.png` use `loadEvent`, which knows native
+IDs and the demo only.
 After a native event loads, `app.#startWatching` subscribes (`watchNativeEvent`: the event doc plus its
 responses collection, coalesced per microtask). `#onLive` ignores snapshots whose content didn't
 change (`sameContent`), applies real ones through the same `#apply` the manual refresh uses (so
@@ -130,11 +148,13 @@ one-minute polling takes over; a deleted event sets "This event was deleted."
 ```
 events/{eventId}                  ownerId, title, weekly, slotSeconds, slots[], nextPersonId,
                                   responseCount, memberUids[], source, createdAt, updatedAt,
+                                  groups? (the event's groups of people as JSON text, anyone can write them),
                                   lastJoin? (response key of the last joiner; see "Abuse limits")
-events/{eventId}/responses/{key}  personId, name, uid|null, available[], updatedAt, salt?, nonce?, proof?
+events/{eventId}/responses/{key}  personId, name, uid|null, claimed?, available[], updatedAt, salt?, nonce?, proof?
 events/{eventId}/secrets/{key}    secret   (nobody can read it; only the rules)
 users/{uid}                       theme, heat
-users/{uid}/events/{eventId}      prefs{}, groups[], title, people, openedAt   (openedAt 0 = off the recent list),
+users/{uid}/events/{eventId}      prefs{}, title, people, openedAt   (openedAt 0 = off the recent list),
+                                  groups[] only from before 2026-12-06, and no longer read,
                                   overview{}  (what the home page shows; see "Home dashboard")
 ```
 
@@ -198,15 +218,17 @@ failed. The gate matters: a default saved before the migration would overwrite m
 ```bash
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
-npm test             # 333 pass, 2 skipped (live When2Meet tests)
-npm run test:rules   # 145 emulator tests (needs Java on PATH; see below)
+npm test             # 412 pass, 2 skipped (live When2Meet tests)
+npm run test:rules   # 183 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
                           # into the console. After editing firestore.rules, REDEPLOY.
 ```
 
-- **Java for the emulator** is a portable Microsoft OpenJDK 21 at `C:\Users\ritlu\.jdk\jdk-21.0.12.1+1`
-  (outside OneDrive; not on PATH). To run the rules tests from PowerShell:
+- **Java for the emulator**: as of 2026-12-06 `java` (Oracle JDK 25) is on PATH and the portable
+  JDK below is gone, so `npm run test:rules` runs as it is. Before that it was a portable Microsoft
+  OpenJDK 21 at `C:\Users\ritlu\.jdk\jdk-21.0.12.1+1`
+  (outside OneDrive; not on PATH). To run the rules tests from PowerShell with one like it:
   `$env:PATH = "C:\Users\ritlu\.jdk\jdk-21.0.12.1+1\bin;" + $env:PATH; npm run test:rules`.
   First run downloads `firebase-tools` (npx) and the Firestore emulator jar. CI has a `rules` job
   (`actions/setup-java`, Temurin 21).
@@ -227,12 +249,132 @@ npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting);
 - `debug()` output from rules did not show up in the emulator log; bisect by editing the rule instead
   (restore with `git checkout firestore.rules`, but only if there are no unsaved real changes).
 - A real When2Meet poll for manual checks: `38870872-X4Rvz` (from the repo's live-check workflow).
+- **Checking in a browser without touching the real project**: `npm run emulators`, then the
+  `dev-emulators` launch config (port 5182, `.env.emulators`). The Google popup doesn't open in
+  the Claude browser pane; sign in from the console instead, with the page's own copies of the
+  modules: find the `firebase_auth` and `firebase/client` URLs in
+  `performance.getEntriesByType('resource')`, import both, and call
+  `signInAnonymously(getClientAuth())`. Stop the emulators afterwards (see the port note above).
 - To render native-event UI without Firestore, inject state from the browser console:
   `const { app } = await import('/src/lib/state/app.svelte.ts'); app.event = {... source: 'thentomeet' ...}`
   (and `accounts.user = {...}` for owner UI; the Firebase auth listener may reset it, so set it after
   the page settles). Browser consoles can't import bare package names; import the app's own modules by
   `/src/...` path. **Restart the dev server after editing a module you import this way**: Vite tags
   edited modules with `?t=...`, so your console import gets a different instance than the page.
+
+## Import-only When2Meet, and groups on the event (2026-12-06)
+
+**Polls are imported, not opened.** `routes/+page.svelte` shows `components/ImportView.svelte` for
+a When2Meet ID (`isImportableId`) and resets the app instead of loading. The view fetches the poll
+(`w2m/fetch.ts` -> `/api/event/[id]`, which now serves polls and the demo only), shows its title
+and headcount, and **Import poll** (signing in first) copies it:
+
+- `accounts.importWhen2Meet(poll)`: still decision 4, a per-account snapshot with a
+  stable ID, so importing again finds the first copy. Someone who arrives signed in and already
+  has a copy is sent straight to it (`accounts.findImport`).
+- The copy opens with the link's own query string, the poll's ID swapped for the copy's: people
+  keep their IDs, so `skip=`, `in=`, picked times and the rest still mean the same.
+- Nothing an account saved under the poll's ID back when polls opened directly (setup, groups)
+  goes into the copy; it starts clean. The poll does leave the recent list, and one still on
+  someone's list shows "When2Meet · import to open".
+- Server: `loadEvent` 404s a poll's ID, `+page.server.ts` returns the plain preview for one,
+  `og.png` 404s. Gone from the UI: the header's Import button, "Open on When2Meet" for an empty
+  poll, the When2Meet wording of the reminder. Kept: the header's **When2Meet** link on an
+  imported event, and **Update from When2Meet** (`app.resyncImport`, via `fetchPoll`).
+- An event with no `source` is now only ever the demo (or a poll on its way into an import).
+
+**Groups are the event's.** `events/{id}.groups` (`EventDoc.groups`, `W2MEvent.groups`), read
+through `events/groups.ts` `readGroups` (shape, names up to 40, at most 50, roles for members
+only). Which group someone is viewing is still theirs (`prefs.group`).
+
+- Rules: `changed().hasOnly(['groups']) && setsGroups()` lets anyone replace the groups and
+  nothing else with them; a new event can't be created with any. They're stored as **one piece
+  of JSON text** (`writeGroups`, at most `MAX_GROUPS_TEXT` = 200,000 characters, the same in the
+  rules), not a list: rules can't loop over a list, so a list let anyone with the link put
+  anything of any size in the event (see "Before release"). `readGroups` parses the text and
+  keeps only what has the right shape. Tests: `rules-tests/groups.test.ts`.
+- `state/groups.svelte.ts`: the screen shows the event's groups as last heard (`#saved`) with this
+  browser's unsaved changes (`#edits`, per group, null = deleted) on top. Changes go out together
+  800ms after the last one (`flush`, also on leaving the event and on page hide), applied to
+  whatever the event holds by then, so a group someone else just made isn't written over. It is
+  one `updateDoc` of the whole list, so two people changing groups in the same second can still
+  lose one change; a transaction wasn't used because its result doesn't show locally at once.
+- `app.#apply` calls `groups.sync(event.groups)` (live updates and refreshes), and `sameContent`
+  compares groups so a snapshot that only changes them is applied. The demo's groups aren't
+  shared (`shared: false`): they last the visit and `sync` ignores them.
+- No migration: groups an account saved for itself before this are not moved onto the event
+  (see decision 8). `UserEventData.groups` and the localStorage migration that fills it are
+  still there, but nothing reads the field any more.
+- Links: a link that names a group (`g=`) and whose roles match that group of the event's now
+  opens as that group for anyone, not as a label. A link whose roles don't match (the group has
+  changed, or there's no such group) is still a label (`sharedGroup`). See `app.load`.
+- `app.newGroup` refuses a 51st group with a toast. The group editor says everyone with the link
+  sees the groups.
+
+## Leaving an event (2026-12-06, rules changed: redeploy)
+
+The user: "Make it so people can remove themselves from a meeting." The control is in the
+edit-times dialog (`RespondDialog.svelte`, footer left: **Remove me**, or **Remove from event**
+when the name entered isn't known to be the viewer), with a confirmation in place of the buttons.
+
+Only an entry that can be shown to be yours:
+
+- the entry an account **added**: that account, no password asked;
+- an entry with a password: anyone who gives it;
+- any other name (no account and no password, someone else's account, or one an account took
+  over after it was added: see `claimed` in "Before release"): only the owner or an admin. I first let anyone with the link remove a name with no account or password, since they
+  can already rewrite its times; the user turned that down the same day: "Names with no accounts
+  or passwords must be removed by admins." Don't loosen it. The dialog tells such a person to
+  ask the owner.
+
+`manage.ts` `leaveEvent` is one transaction: the response (and its secret) is deleted and the
+event's `responseCount` drops by one and names the entry in `lastLeave: { key, nonce?, proof? }`.
+The rules mirror joining (`leavesWithResponse` on the event, `leaves` on the response): the count
+can't fall without the one named entry going, or the entry go without the count. A delete
+carries no data, so a locked entry's proof travels in `lastLeave` (`provesPasswordToLeave`,
+same formula as an edit's proof). An account leaving its only entry is taken off `memberUids`
+(`removesOnlySelf`; never the owner, and the app keeps admins), so the event leaves its list.
+A secret is deletable in the write that deletes its entry. Tests: `rules-tests/leave.test.ts`.
+
+Not done: the home page's list of the account's events is read at most every 2 minutes, so an
+event just left can still be listed there for that long.
+
+## Before release (2026-12-06, rules changed: redeploy)
+
+The user asked whether the app was safe to release to real people with Google accounts. The
+review's answer and what's still theirs to do are in the conversation; what changed in code:
+
+- **A name an account takes over is marked `claimed`, for good, and isn't its to remove.**
+  Signed in, entering a name that's already there with no account ties it to the account (how an
+  imported person gets theirs). That made the rule "names with no accounts or passwords must be
+  removed by admins" a two-step formality: take the name over, then remove it as your own
+  (confirmed in the emulator). The rules now require `claimed: true` on the write that takes a
+  name over, refuse it on a new entry, never let it change back, and let an account delete only
+  an entry of its own that isn't marked. `submitResponse` sets it; `leaveEvent` and the dialog's
+  `own` go by it; `Person.claimed`. With a password the entry is still removed with the
+  password. I had proposed stopping takeovers altogether; this keeps them (imports depend on
+  them) and closes the same hole.
+- **Anyone with the link could write anything of any size** into an event's `updatedAt` or
+  `groups`, or a response's `available` (confirmed: 500 KB of text went in). Now: `updatedAt`
+  must be a number wherever a non-owner writes it (`stamped()`, and `validResponse`); a
+  response's `available` must be made of the event's own `slots` (`hasOnly`, read with
+  `getAfter` so an import's batch still works); groups are bounded text (above).
+  Tests: `rules-tests/limits.test.ts` ("what anyone with the link may write").
+- **`src/hooks.server.ts`**: every response gets `X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`, `nosniff` and a referrer policy; everything but the plain start
+  page and `/new` gets `X-Robots-Tag: noindex, nofollow`, since an event is as private as its
+  link. Link unfurlers don't go by that header.
+- **`npm audit fix`** (lockfile only): SvelteKit 2.70.4, Vite 8.4.1 and two transitive packages.
+  What's left needs major upgrades and doesn't apply here: SvelteKit 3 (advisories for form
+  actions, prerendering and remote functions, none of which the app uses), Firebase 13 (a gRPC
+  _server_ issue; this is a client), satori (escaping of text; the preview image draws no user
+  text, and it's held at 0.32 for the reason in `heatmapImage.ts`).
+
+Not done, and the user's call: App Check or any other limit on how fast events, links and
+responses can be created (rules can't rate-limit); a privacy page; deleting an account's saved
+settings or the account. Console checks only they can make: only Google sign-in enabled, the
+production domain authorized, the OAuth consent screen published, the API key restricted, a
+budget alert.
 
 ## UI placement rule (the user's "single purpose" rule)
 
@@ -323,7 +465,18 @@ transferring and choosing admins also stay with the owner; an admin can step dow
 
 The start page used to be the intro plus two short lists. Anyone with a recent event, or (signed in)
 any event of their own, now gets `components/home/Dashboard.svelte` instead; first-time visitors still
-get the intro (`Landing.svelte` decides, and shows placeholders while a signed-in account loads).
+get the intro. `Landing.svelte` decides, and shows neither until it knows which (2026-12-06): the
+main area stays empty until Firebase has said who's signed in and, for an account, its recent list
+and its own events have both been read (`recent.loaded`, `dashboard.readFor`), or 4 seconds pass.
+Guessing either way flashed the wrong view on refresh, and the user reported both. The server
+can't know who's signed in, so with Firebase configured the intro is server-rendered hidden.
+
+**Creating an event is the primary action on both views (2026-12-06).** The user: "ThenToMeet no
+longer stresses When2Meet, so creating your own event should be the primary action on the home page
+now." "Create an event" / "New event" is the one filled button; the When2Meet field sits under it
+with a visible label and an outlined button (`LinkInput`'s `quiet` and `label`), and no longer takes
+focus when the page loads. The event switcher's popover keeps the filled button and the focus:
+importing is all it's for.
 
 - **Cards** (recent events, 6 then "Show all"): dates, when opened, a mini heatmap (a column per day,
   a cell per hour, themed like the real one), the next best time with who it works for and how
@@ -343,8 +496,9 @@ get the intro (`Landing.svelte` decides, and shows placeholders while a signed-i
   itself (`pulseOf` in `recent.remember`). Counts younger than 2 minutes aren't read again.
 - **Fewer reads for the account's list**: it was 50 documents on every visit to the start page, and
   is now 20 (`YOURS_MAX`), at most every 2 minutes (`dashboard.refresh`).
-- When2Meet polls have no live counts (reading them means scraping When2Meet), so their cards are as
-  of the last visit. Events opened before this shipped show a placeholder until opened again.
+- A When2Meet poll left on a recent list from before polls had to be imported keeps its card as of
+  the last visit, marked "import to open". Events opened before this shipped show a placeholder
+  until opened again.
 
 ## UX round (2026-12-02, no rules or data change)
 

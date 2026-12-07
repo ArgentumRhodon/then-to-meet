@@ -165,7 +165,8 @@
 			<span class="rounded-full bg-subtle px-2 py-0.5 text-11 font-medium">{role}</span>
 		{/if}
 		{#if !isNativeEventId(item.id)}
-			<span class="ml-auto text-11 text-fg-3">When2Meet</span>
+			<!-- A poll opened before polls had to be imported: opening it now offers the import. -->
+			<span class="ml-auto text-11 text-fg-3">When2Meet · import to open</span>
 		{/if}
 	</div>
 </article>

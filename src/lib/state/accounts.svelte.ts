@@ -3,7 +3,7 @@ import { isNativeEventId } from '$lib/events/id';
 import type { EventSummary, NewEvent, ResyncReport } from '$lib/events/model';
 import { accountsEnabled } from '$lib/firebase/config';
 import type { SessionUser } from '$lib/firebase/user';
-import type { W2MEvent } from '$lib/types';
+import type { PeopleGroup, W2MEvent } from '$lib/types';
 import { toast } from '$lib/ui/toast.svelte';
 
 /** Popup closed or replaced by another one: the person changed their mind, not an error. */
@@ -239,6 +239,20 @@ class Accounts {
 		}
 	}
 
+	/**
+	 * Takes someone's own entry out of an event: the one their account responded under, or one
+	 * whose password they give (see `leaveEvent`). `PasswordRequired`, `WrongPassword` and
+	 * `InvalidInput` are thrown as they are. Resolves to whether there was an entry to remove.
+	 */
+	async leaveEvent(eventId: string, name: string, password?: string): Promise<boolean> {
+		try {
+			const { db, leaveEvent } = await manage();
+			return await leaveEvent(db, this.user, eventId, name, password ?? null);
+		} catch (e) {
+			throw explain(e, 'remove that name');
+		}
+	}
+
 	/** Gives a password-protected entry a new password; takes the current one. */
 	async changePassword(
 		eventId: string,
@@ -284,6 +298,27 @@ class Accounts {
 			await setAdmin(db, eventId, uid, admin);
 		} catch (e) {
 			throw explain(e, 'change who the admins are', 'owner');
+		}
+	}
+
+	/**
+	 * Replaces an event's groups (see `saveGroups`). Anyone can, signed in or not. Rejects if it
+	 * didn't go through.
+	 */
+	async saveGroups(eventId: string, groups: PeopleGroup[]): Promise<void> {
+		const { getClientDb, saveGroups } = await firebase();
+		return saveGroups(getClientDb(), eventId, groups);
+	}
+
+	/** The ID of the signed-in user's copy of a When2Meet poll, or null if there isn't one. */
+	async findImport(w2mId: string): Promise<string | null> {
+		const user = this.user;
+		if (!user || !this.enabled) return null;
+		try {
+			const { getClientDb, findImport } = await firebase();
+			return await findImport(getClientDb(), user.uid, w2mId);
+		} catch {
+			return null;
 		}
 	}
 

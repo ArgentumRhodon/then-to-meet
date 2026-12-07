@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import { responseKey } from '$lib/events/model';
+	import { findYou } from '$lib/analysis/you';
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import Avatar from '$lib/ui/Avatar.svelte';
@@ -9,18 +9,8 @@
 	const event = $derived(app.event!);
 	let responding = $state(false);
 
-	/**
-	 * Who "you" are in this event: the entry your account responded under, or else the name you
-	 * used on this visit.
-	 */
-	const you = $derived.by(() => {
-		const all = [...event.people, ...event.noTimes];
-		const uid = accounts.user?.uid;
-		const mine = uid ? all.find((p) => p.uid === uid) : undefined;
-		if (mine) return mine;
-		const key = accounts.lastName.trim() ? responseKey(accounts.lastName) : '';
-		return key ? all.find((p) => responseKey(p.name) === key) : undefined;
-	});
+	/** Who "you" are in this event; the people list marks the same entry. */
+	const you = $derived(findYou(event, accounts.user?.uid, accounts.lastName));
 	/** Whether you've marked any times; an entry without any is still asked to. */
 	const answered = $derived(!!you && event.people.some((p) => p.id === you.id));
 	const others = $derived(event.people.filter((p) => p.id !== you?.id).length);

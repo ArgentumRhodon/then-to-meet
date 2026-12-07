@@ -10,12 +10,14 @@ import {
 	query,
 	runTransaction,
 	setDoc,
+	updateDoc,
 	where,
 	writeBatch,
 	type Firestore
 } from 'firebase/firestore';
 import type { SessionUser } from '$lib/firebase/user';
-import type { W2MEvent } from '$lib/types';
+import type { PeopleGroup, W2MEvent } from '$lib/types';
+import { MAX_GROUPS, MAX_GROUPS_TEXT, writeGroups } from './groups';
 import {
 	importDocs,
 	MAX_SLOTS,
@@ -178,6 +180,37 @@ export const createEvent = async (
 	return ref.id;
 };
 
+/** The ID of the user's copy of a When2Meet poll, or null if they haven't imported it. */
+export const findImport = async (
+	db: Firestore,
+	uid: string,
+	w2mId: string
+): Promise<string | null> => {
+	const id = await importedEventId(uid, w2mId);
+	return (await getDoc(eventRef(db, id))).exists() ? id : null;
+};
+
+/**
+ * Replaces an event's groups. Anyone with the link can, signed in or not (see ./groups.ts). The
+ * write shows up in this browser's own copy of the event at once, like any other.
+ */
+export const saveGroups = (
+	db: Firestore,
+	eventId: string,
+	groups: PeopleGroup[]
+): Promise<void> => {
+	if (groups.length > MAX_GROUPS) {
+		return Promise.reject(new InvalidInput(`An event holds up to ${MAX_GROUPS} groups.`));
+	}
+	const text = writeGroups(groups);
+	if (text.length > MAX_GROUPS_TEXT) {
+		return Promise.reject(
+			new InvalidInput('These groups are too much to save. Remove a group or two.')
+		);
+	}
+	return updateDoc(eventRef(db, eventId), { groups: text });
+};
+
 /**
  * Copies a When2Meet poll into the user's account, with every person's times and ID as they were.
  * It's a snapshot: the poll on When2Meet is left alone and the copy stands on its own.
@@ -194,7 +227,7 @@ export const importWhen2Meet = async (
 	const ref = eventRef(db, id);
 	if ((await getDoc(ref)).exists()) return { id, created: false };
 
-	const { event, responses } = importDocs(poll, user.uid);
+	const { event, responses } = importDocs(poll, user.uid, Date.now());
 	// The event goes in the first batch with the first responses; the rules let the owner write
 	// responses to an event that is created in the same batch.
 	for (let i = 0; i < Math.max(responses.length, 1); i += BATCH) {
@@ -260,7 +293,11 @@ export const submitResponse = async (
 					// A signed-in user entering a name nobody has claimed yet (like an imported person's)
 					// claims it.
 					const claims = user !== null && prior.uid === null;
-					if (claims) change.uid = user.uid;
+					if (claims) {
+						change.uid = user.uid;
+						// Marked as taken over rather than added, which the rules insist on.
+						change.claimed = true;
+					}
 					tx.update(mine, change);
 					tx.update(ref, {
 						updatedAt: now,

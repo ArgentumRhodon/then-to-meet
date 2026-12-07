@@ -139,8 +139,21 @@ describe('submitResponse without a password', () => {
 			updatedAt: 1
 		});
 		await submitResponse(db, user, EVENT, { name: 'Ada', available: [900] });
-		expect(responseAt(ada)).toMatchObject({ personId: 2, uid: 'u1', available: [900] });
+		// Marked as taken over, which is what keeps the account from removing a name it didn't add.
+		expect(responseAt(ada)).toMatchObject({
+			personId: 2,
+			uid: 'u1',
+			claimed: true,
+			available: [900]
+		});
 		expect(event().memberUids).toContain('u1');
+	});
+
+	it('leaves a name the account added itself unmarked', async () => {
+		await submitResponse(db, user, EVENT, { name: 'Ada', available: [0] });
+		await submitResponse(db, user, EVENT, { name: 'Ada', available: [900] });
+		expect(responseAt(ada)).toMatchObject({ uid: 'u1', available: [900] });
+		expect(responseAt(ada)).not.toHaveProperty('claimed');
 	});
 
 	it('rejects times the event does not have, and a missing event', async () => {

@@ -1,15 +1,11 @@
 <script lang="ts">
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import Import from '@lucide/svelte/icons/import';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import X from '@lucide/svelte/icons/x';
 	import { DateTime } from 'luxon';
 	import { tick } from 'svelte';
 	import { formatDay } from '$lib/analysis/format';
-	import { isImportableId } from '$lib/events/id';
-	import { openEvent } from '$lib/navigation';
-	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import SettingsMenu from '$lib/ui/SettingsMenu.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
@@ -23,27 +19,8 @@
 	const event = $derived(app.event!);
 	const zone = $derived(app.grid!.zone);
 
-	// Events with no source are When2Meet's; an imported copy points back at its poll.
-	const w2mId = $derived(event.importedFrom ?? (event.source === 'thentomeet' ? null : event.id));
-	const canImport = $derived(
-		accounts.enabled && event.source !== 'thentomeet' && isImportableId(event.id)
-	);
-	let importing = $state(false);
-
-	/** Copies this When2Meet poll into the signed-in account (signing in first), then opens it. */
-	const importEvent = async () => {
-		if (importing || accounts.busy) return;
-		importing = true;
-		try {
-			if (!accounts.user && !(await accounts.signIn())) return;
-			const copy = await accounts.importWhen2Meet(event);
-			if (!copy) return;
-			toast.show(copy.created ? 'Imported to ThenToMeet' : 'You already imported this one');
-			await openEvent(copy.id);
-		} finally {
-			importing = false;
-		}
-	};
+	// An event imported from When2Meet points back at its poll.
+	const w2mId = $derived(event.importedFrom ?? null);
 
 	const range = $derived.by(() => {
 		const first = event.slots[0].time;
@@ -206,24 +183,13 @@
 		</div>
 		<div class="flex flex-wrap items-center gap-1.5">
 			<ManageMenu />
-			{#if canImport}
-				<button
-					class="btn btn-secondary h-8 gap-1.5 px-2.5 text-13"
-					onclick={importEvent}
-					aria-disabled={importing || accounts.busy}
-					title="Copy this poll into your ThenToMeet account"
-				>
-					<Import class="size-3.5 text-fg-2 pointer-coarse:size-4.5" aria-hidden="true" />
-					Import
-				</button>
-			{/if}
-			{#if event.id !== DEMO_ID && w2mId}
+			{#if w2mId}
 				<a
 					class="btn btn-secondary h-8 gap-1.5 px-2.5 text-13"
 					href={eventUrl(w2mId)}
 					target="_blank"
 					rel="noopener noreferrer"
-					title="Open this poll on When2Meet"
+					title="Open the poll this event was imported from"
 				>
 					<ExternalLink class="size-3.5 text-fg-2 pointer-coarse:size-4.5" aria-hidden="true" />
 					When2Meet<span class="sr-only"> (opens in new tab)</span>

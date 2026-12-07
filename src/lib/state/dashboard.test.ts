@@ -59,4 +59,27 @@ describe('the account’s events on the home page', () => {
 		recent.forget(KEPT);
 		expect(dashboard.yours.map((e) => e.id)).toEqual([KEPT]);
 	});
+
+	it('says whose events have been read, so none listed can be told from not read yet', async () => {
+		mocks.accounts.user = { uid: 'u-cy' };
+		let finish!: (events: EventSummary[]) => void;
+		mocks.accounts.events.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+		const reading = dashboard.refresh();
+		expect(dashboard.readFor).toBeNull();
+		finish([]);
+		await reading;
+		expect(dashboard.readFor).toBe('u-cy');
+
+		// Someone else signs in: their events haven't been read, and a read that fails still counts.
+		mocks.accounts.user = { uid: 'u-di' };
+		mocks.accounts.events.mockRejectedValue(new Error('offline'));
+		const next = dashboard.refresh();
+		expect(dashboard.readFor).toBeNull();
+		await next;
+		expect(dashboard.readFor).toBe('u-di');
+
+		mocks.accounts.user = null;
+		await dashboard.refresh();
+		expect(dashboard.readFor).toBeNull();
+	});
 });

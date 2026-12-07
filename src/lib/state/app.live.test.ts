@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
 		init: vi.fn(),
 		loadEvent: vi.fn(),
 		watchEvent: vi.fn(),
-		resyncWhen2Meet: vi.fn()
+		resyncWhen2Meet: vi.fn(),
+		saveGroups: vi.fn()
 	},
 	userData: {
 		flush: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('./userData', () => ({ userData: mocks.userData, RECENT_MAX: 12 }));
 vi.mock('$lib/ui/toast.svelte', () => ({ toast: { show: mocks.toast } }));
 
 import { app } from './app.svelte';
+import { groups } from './groups.svelte';
 import { recent } from './recent.svelte';
 
 const make = (people: { id: number; name: string }[], free: Record<number, number[]> = {}) =>
@@ -80,6 +82,7 @@ beforeEach(() => {
 		mocks.accounts.loadEvent,
 		mocks.accounts.watchEvent,
 		mocks.accounts.resyncWhen2Meet,
+		mocks.accounts.saveGroups,
 		mocks.userData.flush,
 		mocks.userData.loadEvent,
 		mocks.userData.queueEvent,
@@ -88,6 +91,7 @@ beforeEach(() => {
 		fn.mockReset();
 	}
 	mocks.userData.loadEvent.mockResolvedValue(null);
+	mocks.accounts.saveGroups.mockResolvedValue(undefined);
 	serve(make([ada], { 1: [0] }));
 	mocks.accounts.user = null;
 	watch = { onEvent: () => {}, onError: () => {}, stop: vi.fn() };
@@ -152,17 +156,30 @@ describe('following an event live', () => {
 		expect(mocks.accounts.loadEvent).toHaveBeenCalledTimes(1);
 	});
 
-	it('does not start for a When2Meet poll', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(
-				async () =>
-					new Response(JSON.stringify({ ...make([ada]), id: '123-abc', source: undefined }))
-			)
-		);
+	it('does not open a When2Meet poll as it is: it has to be imported', async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal('fetch', fetchMock);
 		await app.load('123-abc');
+		expect(app.event).toBeNull();
+		expect(app.status).toBe('error');
+		expect(app.error).toMatch(/import/i);
+		expect(fetchMock).not.toHaveBeenCalled();
 		expect(mocks.accounts.watchEvent).not.toHaveBeenCalled();
-		expect(app.live).toBe(false);
+		vi.unstubAllGlobals();
+	});
+
+	it('opens the demo through the server, without following or saving anything to it', async () => {
+		const demo = { ...make([ada, bo], { 1: [0], 2: [0] }), id: 'demo', source: undefined };
+		const fetchMock = vi.fn(async () => new Response(JSON.stringify(demo)));
+		vi.stubGlobal('fetch', fetchMock);
+		await app.load('demo');
+		expect(fetchMock).toHaveBeenCalledWith('/api/event/demo');
+		expect(app.status).toBe('ready');
+		expect(mocks.accounts.watchEvent).not.toHaveBeenCalled();
+		app.newGroup();
+		expect(groups.items).toHaveLength(1);
+		app.reset();
+		expect(mocks.accounts.saveGroups).not.toHaveBeenCalled();
 		vi.unstubAllGlobals();
 	});
 
@@ -261,6 +278,61 @@ describe('following an event live', () => {
 		await Promise.resolve();
 		expect(app.status).toBe('ready');
 		expect(app.live).toBe(false);
+	});
+});
+
+describe('the event’s groups', () => {
+	const leads = { id: 'g1', name: 'Leads', members: [1], roles: {} };
+	const both = () => make([ada, bo], { 1: [0], 2: [1] });
+
+	it('opens with the groups the event holds, whoever is looking', async () => {
+		serve({ ...both(), groups: [leads] });
+		await open();
+		expect(groups.items).toEqual([leads]);
+		expect(app.groupId).toBeNull();
+	});
+
+	it('shows a group someone else just made, without announcing it as a response', async () => {
+		serve(both());
+		await open();
+		watch.onEvent({ ...both(), groups: [leads] });
+		expect(groups.items).toEqual([leads]);
+		expect(mocks.toast).not.toHaveBeenCalled();
+		watch.onEvent(both());
+		expect(groups.items).toEqual([]);
+	});
+
+	it('saves a new group to the event, signed out included', async () => {
+		serve(both());
+		await open();
+		app.newGroup();
+		const made = groups.items[0];
+		expect(made).toMatchObject({ name: 'Group 1', members: [] });
+		// Leaving the event sends what was still waiting.
+		app.reset();
+		expect(mocks.accounts.saveGroups).toHaveBeenCalledWith(NATIVE, [made]);
+		expect(mocks.userData.queueEvent).not.toHaveBeenCalledWith(
+			NATIVE,
+			expect.objectContaining({ groups: expect.anything() })
+		);
+	});
+
+	it('opens a link to one of the event’s groups as that group', async () => {
+		serve({ ...both(), groups: [leads] });
+		// The link names who's in, as a short link to a small group does.
+		await app.load(NATIVE, { roles: {}, members: [1], group: 'leads' });
+		expect(app.groupId).toBe('g1');
+		expect(app.sharedGroup).toBeNull();
+		expect(app.roles).toEqual({});
+		expect(app.effectiveRoleOf(2)).toBe('skip');
+	});
+
+	it('keeps a link’s group as a label when the event has no such group, or it has changed', async () => {
+		serve({ ...both(), groups: [leads] });
+		await app.load(NATIVE, { roles: { 1: 'skip' }, group: 'Leads' });
+		expect(app.groupId).toBeNull();
+		expect(app.sharedGroup).toBe('Leads');
+		expect(app.roles).toEqual({ 1: 'skip' });
 	});
 });
 

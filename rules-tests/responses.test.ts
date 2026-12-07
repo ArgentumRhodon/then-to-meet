@@ -206,7 +206,8 @@ describe('changing an existing response', () => {
 	});
 });
 
-describe('deleting responses', () => {
+// Leaving, which removes an entry together with the event's count, is in leave.test.ts.
+describe('deleting a response on its own', () => {
 	it('is for the event’s owner only', async () => {
 		const { owner, id } = await owned();
 		const visitor = await client(false);
@@ -220,7 +221,7 @@ describe('deleting responses', () => {
 		expect((await getDoc(responseRef(owner.db, id, 'Ada'))).exists()).toBe(false);
 	});
 
-	it('is not even allowed for the person who made it', async () => {
+	it('is not allowed even for the person who made it, who leaves instead', async () => {
 		const { id } = await owned();
 		const user = await client();
 		await submitResponse(user.db, user.user, id, { name: 'Ada', available: [SLOTS[0]] });

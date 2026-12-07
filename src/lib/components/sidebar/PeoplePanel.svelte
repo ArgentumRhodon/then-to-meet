@@ -6,8 +6,10 @@
 	import X from '@lucide/svelte/icons/x';
 	import { page } from '$app/state';
 	import { splitSignIns } from '$lib/analysis/signIns';
+	import { findYou } from '$lib/analysis/you';
 	import { inviteLink } from '$lib/share/invite';
 	import { buildReminder } from '$lib/share/reminder';
+	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { groups, membersIn } from '$lib/state/groups.svelte';
 	import type { Person, Role } from '$lib/types';
@@ -58,6 +60,11 @@
 	 * deleted, but a brand new event doesn't lead with controls for people who aren't there.
 	 */
 	const nobody = $derived(!people.length && !groups.items.length);
+
+	/** The viewer's own entry, marked in the list so they needn't hunt for their name. */
+	const youId = $derived(
+		app.event ? findYou(app.event, accounts.user?.uid, accounts.lastName)?.id : undefined
+	);
 
 	const names = $derived(new Map(people.map((p) => [p.id, p.name])));
 	const added = $derived(new Set(app.changes.added));
@@ -251,6 +258,7 @@
 			{@const pinned = app.pinnedPerson === person.id}
 			{@const selected = isChecked(person.id)}
 			{@const manager = managerLabel(person)}
+			{@const you = person.id === youId}
 			<!-- Dimmed when skipped, left out of a view of just the selected people, or outside the group
 			     being edited. -->
 			{@const dim = editing ? !selected : role === 'skip' || (app.onlySelected && !selected)}
@@ -268,7 +276,9 @@
 					class="size-4 shrink-0 cursor-pointer accent-accent pointer-coarse:size-5"
 					checked={selected}
 					onclick={(e) => check(e, index)}
-					aria-label={editing ? `${person.name} is in ${editing.name}` : `Select ${person.name}`}
+					aria-label={editing
+						? `${person.name}${you ? ' (you)' : ''} is in ${editing.name}`
+						: `Select ${person.name}${you ? ' (you)' : ''}`}
 				/>
 				<!-- The name selects the person, like the checkbox. Showing only their times on the grid
 				     is the eye button's job, so a stray click never changes what the heatmap means. -->
@@ -292,6 +302,12 @@
 						>
 							{person.name}
 						</span>
+						{#if you}
+							<span
+								class="shrink-0 rounded-full bg-accent px-1.5 text-11 font-semibold text-on-accent"
+								>You</span
+							>
+						{/if}
 						{#if manager}
 							<span class="shrink-0 text-11 font-medium text-fg-3">{manager}</span>
 						{/if}

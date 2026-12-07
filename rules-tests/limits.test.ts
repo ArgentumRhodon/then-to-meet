@@ -178,3 +178,54 @@ describe('the most people an event holds', () => {
 		expect(await denied(updateDoc(ref, { nextPersonId: 1, updatedAt: 9 }))).toBe(true);
 	}, 60_000);
 });
+
+describe('what anyone with the link may write', () => {
+	const big = 'x'.repeat(500_000);
+
+	it('keeps a response’s times to the event’s own, so nothing else fits in the list', async () => {
+		const { owner, id } = await owned();
+		const visitor = await client(false);
+		const key = responseKey('P1');
+
+		// Joining with anything but the event's times is refused; the same join without it is fine.
+		expect(await denied(joinBatch(visitor, id, key, { ...person(1), available: [big] }))).toBe(
+			true
+		);
+		expect(await denied(joinBatch(visitor, id, key, { ...person(1), available: [12345] }))).toBe(
+			true
+		);
+		expect(await denied(joinBatch(visitor, id, key, { ...person(1), updatedAt: big }))).toBe(true);
+		await joinBatch(visitor, id, key, person(1));
+
+		// And so is changing an entry to hold them.
+		const entry = doc(visitor.db, 'events', id, 'responses', key);
+		expect(await denied(updateDoc(entry, { available: [big] }))).toBe(true);
+		expect(await denied(updateDoc(entry, { available: [SLOTS[0], 12345] }))).toBe(true);
+		expect(await denied(updateDoc(entry, { updatedAt: big }))).toBe(true);
+		await updateDoc(entry, { available: [SLOTS[1], SLOTS[2]], updatedAt: 5 });
+		expect((await loadNativeEvent(owner.db, id)).slots.map((s) => s.available)).toEqual([
+			[],
+			[1],
+			[1],
+			[]
+		]);
+	});
+
+	it('takes only a time for when the event last changed', async () => {
+		const { id } = await owned();
+		const visitor = await client(false);
+		const member = await client();
+		const key = responseKey('P1');
+		for (const who of [visitor, member]) {
+			const event = doc(who.db, 'events', id);
+			expect(await denied(updateDoc(event, { updatedAt: big }))).toBe(true);
+			expect(await denied(updateDoc(event, { updatedAt: { junk: big } }))).toBe(true);
+			await updateDoc(event, { updatedAt: Date.now() });
+		}
+		// Along with a join, too.
+		expect(
+			await denied(joinBatch(visitor, id, key, person(1), { event: { updatedAt: big } }))
+		).toBe(true);
+		await joinBatch(visitor, id, key, person(1));
+	});
+});

@@ -1,3 +1,4 @@
+import { isImportableId } from '$lib/events/id';
 import { renderHeatmapImage } from '$lib/server/og/heatmapImage';
 import { loadEvent } from '$lib/server/events/load';
 import { EventLoadError } from '$lib/server/w2m';
@@ -15,6 +16,8 @@ const fail = (status: number, message: string) =>
 export const GET: RequestHandler = async ({ url, fetch }) => {
 	const share = readShareParams(url);
 	if (!share.id) return fail(400, 'Missing event');
+	// A When2Meet poll is only opened once it's imported, as an event with a link of its own.
+	if (isImportableId(share.id)) return fail(404, 'No event at that link');
 
 	try {
 		const event = await loadEvent(share.id, fetch);

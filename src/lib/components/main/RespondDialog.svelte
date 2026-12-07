@@ -2,6 +2,7 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { onMount, untrack } from 'svelte';
+	import { findYou } from '$lib/analysis/you';
 	import { InvalidInput, PasswordRequired, responseKey, WrongPassword } from '$lib/events/model';
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
@@ -78,6 +79,59 @@
 			else if (hadPrefill) selected = new Set();
 		});
 	});
+
+	/**
+	 * Whether the name entered can be taken out of the event from here: the entry this account
+	 * added, or one with a password (which is then asked for). A name with no account and no
+	 * password can't be shown to be anyone's, so only the owner and admins remove it, and that
+	 * goes for one this account took over after it was added (`claimed`) too; they can remove
+	 * anyone. The rules decide in the end.
+	 */
+	const own = $derived(!!existing?.uid && existing.uid === accounts.user?.uid && !existing.claimed);
+	const removable = $derived(!!existing && (own || accounts.manages(event) || !!existing.locked));
+	const needsPassword = $derived(!!existing?.locked && !own && !accounts.manages(event));
+	/** Whether the name entered is the person at the keyboard, as far as the app can tell. */
+	const isSelf = $derived(
+		!!existing && findYou(event, accounts.user?.uid, accounts.lastName)?.id === existing.id
+	);
+	/** Removing asks once more, in place of the dialog's buttons. */
+	let confirming = $state(false);
+
+	const askToRemove = () => {
+		error = passwordError = null;
+		if (needsPassword && !password) {
+			passwordError = 'Enter this name’s password to remove it.';
+			document.getElementById('respond-password')?.focus();
+			return;
+		}
+		confirming = true;
+	};
+
+	const remove = async () => {
+		if (busy || !existing) return;
+		const { name: removed } = existing;
+		const self = isSelf;
+		error = passwordError = null;
+		busy = true;
+		try {
+			const found = await accounts.leaveEvent(event.id, removed, password || undefined);
+			if (!app.live) await app.refresh();
+			toast.show(
+				!found
+					? `${removed} was already gone`
+					: self
+						? 'You’re no longer in this event'
+						: `${removed} was removed from this event`
+			);
+			onclose();
+		} catch (e) {
+			confirming = false;
+			if (e instanceof PasswordRequired || e instanceof WrongPassword) passwordError = e.message;
+			else error = e instanceof Error ? e.message : 'Couldn’t remove that name. Try again.';
+		} finally {
+			busy = false;
+		}
+	};
 
 	const setSelected = (next: Set<number>) => {
 		dirty = true;
@@ -192,7 +246,7 @@
 						{#if passwordError}
 							{passwordError}
 						{:else if existing?.locked}
-							Enter this name’s password to change its times.
+							Enter this name’s password to change its times or remove it.
 						{:else if existing}
 							This name has no password. One can only be set when a name is first added.
 						{:else}
@@ -251,25 +305,57 @@
 		</div>
 
 		<footer class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-			{#if error}
-				<p class="flex min-w-0 flex-1 items-start gap-1.5 text-13 text-danger" role="alert">
-					<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-					<span>{error}</span>
+			{#if confirming && existing}
+				<p class="min-w-0 flex-1 text-13 text-fg-2" role="alert">
+					{isSelf
+						? 'Remove yourself and your times from this event?'
+						: `Remove ${existing.name} and their times from this event?`}
 				</p>
+				<button
+					type="button"
+					class="btn btn-secondary"
+					onclick={() => (confirming = false)}
+					disabled={busy}
+					{@attach (node) => node.focus()}
+				>
+					Keep
+				</button>
+				<button
+					type="button"
+					class="btn bg-danger text-on-danger hover:opacity-90"
+					onclick={remove}
+					disabled={busy}
+				>
+					{busy ? 'Removing…' : 'Remove'}
+				</button>
 			{:else}
-				<span class="flex-1"></span>
+				{@render actions()}
 			{/if}
-			<button
-				type="button"
-				class="btn btn-secondary"
-				onclick={() => dialog?.close()}
-				disabled={busy}
-			>
-				Cancel
-			</button>
-			<button type="submit" class="btn btn-primary" disabled={busy}>
-				{busy ? 'Saving…' : 'Save times'}
-			</button>
 		</footer>
 	</form>
 </dialog>
+
+{#snippet actions()}
+	{#if removable}
+		<button type="button" class="btn btn-ghost text-danger" onclick={askToRemove} disabled={busy}>
+			{isSelf ? 'Remove me' : 'Remove from event'}
+		</button>
+	{:else if isSelf}
+		<!-- A name with no account or password can't be shown to be yours, so it isn't yours to remove. -->
+		<p class="text-xs text-fg-3">To leave, ask the event’s owner to remove you.</p>
+	{/if}
+	{#if error}
+		<p class="flex min-w-0 flex-1 items-start gap-1.5 text-13 text-danger" role="alert">
+			<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<span>{error}</span>
+		</p>
+	{:else}
+		<span class="flex-1"></span>
+	{/if}
+	<button type="button" class="btn btn-secondary" onclick={() => dialog?.close()} disabled={busy}>
+		Cancel
+	</button>
+	<button type="submit" class="btn btn-primary" disabled={busy}>
+		{busy ? 'Saving…' : 'Save times'}
+	</button>
+{/snippet}

@@ -22,6 +22,8 @@
 	let name = $state(original);
 
 	const present = $derived(membersIn(group, people).length);
+	/** Groups are the event's own, so a stored event's are everyone's; the demo's last the visit. */
+	const shared = $derived(app.event?.source === 'thentomeet');
 
 	/** Deletes right away; the group bar offers it back, where the editor was. */
 	const remove = () => {
@@ -97,5 +99,6 @@
 	</div>
 	<p class="mt-1.5 px-0.5 text-11 text-fg-2">
 		{present ? 'Check who’s in. Changes save as you go.' : 'Check who’s in this group.'}
+		{#if shared}Everyone with the event’s link sees its groups.{/if}
 	</p>
 </div>

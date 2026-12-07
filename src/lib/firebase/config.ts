@@ -1,8 +1,8 @@
 import { env } from '$env/dynamic/public';
 
 /**
- * Whether accounts are set up. Without the web app's keys, ThenToMeet runs as it always has, on
- * When2Meet links alone, and nothing in the app reaches for Firebase.
+ * Whether accounts are set up. Events live in Firebase (imported When2Meet polls included), so
+ * without the web app's keys there's only the demo to open, and nothing reaches for Firebase.
  */
 export const accountsEnabled = (): boolean =>
 	Boolean(env.PUBLIC_FIREBASE_API_KEY && env.PUBLIC_FIREBASE_PROJECT_ID);

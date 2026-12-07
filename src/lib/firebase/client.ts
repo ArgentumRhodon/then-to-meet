@@ -23,8 +23,8 @@ export const getClientAuth = (): Auth => {
 };
 
 /**
- * Firestore for reading the signed-in user's own events (see firestore.rules). Writes go through
- * the server, which the rules require.
+ * Firestore, which the browser reads and writes directly: firestore.rules is the only gatekeeper.
+ * (The server uses this too, as a signed-out visitor, for link previews and short links.)
  */
 export const getClientDb = (): Firestore => {
 	if (!db) {

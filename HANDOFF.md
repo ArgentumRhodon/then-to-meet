@@ -218,7 +218,7 @@ failed. The gate matters: a default saved before the migration would overwrite m
 ```bash
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
-npm test             # 412 pass, 2 skipped (live When2Meet tests)
+npm test             # 418 pass, 2 skipped (live When2Meet tests)
 npm run test:rules   # 183 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
@@ -370,8 +370,40 @@ review's answer and what's still theirs to do are in the conversation; what chan
   _server_ issue; this is a client), satori (escaping of text; the preview image draws no user
   text, and it's held at 0.32 for the reason in `heatmapImage.ts`).
 
-Not done, and the user's call: App Check or any other limit on how fast events, links and
-responses can be created (rules can't rate-limit); a privacy page; deleting an account's saved
+- **App Check (2026-12-07), browser side only.** The user made a score-based reCAPTCHA key and
+  registered its site key in the Firebase console under "Fraud Defense (formerly known as
+  reCAPTCHA Enterprise)"; the console marks the classic v3 option as deprecated, so the client
+  uses `ReCaptchaEnterpriseProvider` (it was `ReCaptchaV3Provider` for an hour). The secret key
+  isn't used. `firebase/config.ts` `appCheckSettings` reads
+  `PUBLIC_FIREBASE_APPCHECK_SITE_KEY` (off when unset); `firebase/client.ts` `startAppCheck`
+  starts it right after the app is made, in a browser only and not with the emulators.
+  `PUBLIC_FIREBASE_APPCHECK_DEBUG=true` is honoured in dev only (debug token for localhost).
+  Not tried against the real project: I don't have the key.
+- **The server's way through App Check** (`src/lib/server/firebase.ts`, 2026-12-07). The user:
+  "I want recaptcha to prevent excess signups and link copies", which for short links means
+  enforcing App Check on Firestore. The server reads Firestore as a signed-out visitor for link
+  previews (`+page.server.ts`, `og.png`) and short links (`/s/[code]`) and has no browser to
+  run reCAPTCHA in, so enforcing would refuse it and turn every short link into an error.
+  `serverDb()` (what `server/links.ts` and `server/events/load.ts` now use) hands the web SDK a
+  `CustomProvider` that swaps a **debug token** kept in the private setting
+  `FIREBASE_APPCHECK_SERVER_TOKEN` for an App Check token (`exchangeDebugToken`, with the
+  site's origin as referrer in case the API key is limited to it; a failure is logged without
+  the token and not retried for a minute, since the method has a tight quota). Unset, nothing
+  changes. It's not the SDK's own debug mode, which prints the token to the log. I offered
+  three ways (this, no server reads at all, a service account) and recommended this one; the
+  user didn't pick, then asked for enforcement, so this is what's built. It's a secret on the
+  host, and Firebase means debug tokens for development and CI: if the user objects, the
+  alternative without secrets is to resolve short links in the browser and accept plain link
+  previews. Tested with the real SDK running without a browser (`server/firebase.test.ts`),
+  not against the real project. **Enforce for Firestore only once the token is set on the host
+  and the deployed site shows verified requests.**
+- **Sign-ups.** App Check for Authentication is in preview and may need the project upgraded
+  to Identity Platform (the docs page for it wouldn't load; the console says when you press
+  Enforce). With only Google sign-in enabled, an account already takes a real Google account.
+
+Not done, and the user's call: any limit beyond App Check on how fast events, links and
+responses can be created (rules can't rate-limit); a privacy page (which should now mention
+reCAPTCHA); deleting an account's saved
 settings or the account. Console checks only they can make: only Google sign-in enabled, the
 production domain authorized, the OAuth consent screen published, the API key restricted, a
 budget alert.

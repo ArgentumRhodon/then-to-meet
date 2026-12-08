@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ loadNativeEvent: vi.fn() }));
 
 vi.mock('$lib/events/store', () => ({ loadNativeEvent: mocks.loadNativeEvent }));
 vi.mock('$lib/firebase/config', () => ({ accountsEnabled: () => true }));
-vi.mock('$lib/firebase/client', () => ({ getClientDb: () => ({}) }));
+vi.mock('../firebase', () => ({ serverDb: () => ({}) }));
 vi.mock('../w2m', () => ({
 	EventLoadError: class extends Error {
 		constructor(

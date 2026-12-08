@@ -1,4 +1,5 @@
 import type { Handle } from '@sveltejs/kit';
+import { noteOrigin } from '$lib/server/firebase';
 
 /** The pages meant to be found by searching: the start page itself, and the form for a new event. */
 const isPublicPage = (url: URL): boolean =>
@@ -22,6 +23,8 @@ export const securityHeaders = (url: URL): Record<string, string> => ({
 });
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// For the server's own requests to Firebase, which may be limited to this site's address.
+	noteOrigin(event.url.origin);
 	const response = await resolve(event);
 	const headers = Object.entries(securityHeaders(event.url));
 	try {

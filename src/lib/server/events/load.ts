@@ -2,9 +2,9 @@ import { isNativeEventId } from '$lib/events/id';
 import { NativeEventNotFound } from '$lib/events/model';
 import { loadNativeEvent } from '$lib/events/store';
 import { accountsEnabled } from '$lib/firebase/config';
-import { getClientDb } from '$lib/firebase/client';
 import type { W2MEvent } from '$lib/types';
 import { DEMO_ID } from '$lib/w2m/id';
+import { serverDb } from '../firebase';
 import { EventLoadError, getEvent } from '../w2m';
 
 /** Longest to wait on Firestore, which otherwise retries for the better part of a minute. */
@@ -44,7 +44,7 @@ export const loadEvent = (
 	if (hit && now - hit.at < CACHE_MS) return hit.event;
 
 	const event = withDeadline(
-		loadNativeEvent(getClientDb(), id).catch((e) => {
+		loadNativeEvent(serverDb(), id).catch((e) => {
 			if (e instanceof NativeEventNotFound) throw new EventLoadError(404, e.message);
 			throw new EventLoadError(502, "Couldn't load that ThenToMeet event. Try again.");
 		})

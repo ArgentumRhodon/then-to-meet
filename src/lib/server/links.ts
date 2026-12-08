@@ -1,7 +1,7 @@
 import { accountsEnabled } from '$lib/firebase/config';
-import { getClientDb } from '$lib/firebase/client';
 import { isShortCode } from '$lib/share/short';
 import { readLink } from '$lib/share/shortStore';
+import { serverDb } from './firebase';
 
 /** Longest to wait on Firestore, which otherwise retries for the better part of a minute. */
 const TIMEOUT_MS = 10_000;
@@ -31,7 +31,7 @@ export const lookUpLink = async (code: string): Promise<string | null> => {
 	const deadline = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => reject(new LinkLookupError('Timed out')), TIMEOUT_MS);
 	});
-	const read = readLink(getClientDb(), code).catch((e) => {
+	const read = readLink(serverDb(), code).catch((e) => {
 		throw new LinkLookupError(e instanceof Error ? e.message : String(e));
 	});
 	// The abandoned read may still fail later; that's expected, not worth an unhandled rejection.

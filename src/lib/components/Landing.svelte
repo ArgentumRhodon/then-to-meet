@@ -115,8 +115,11 @@
 		</main>
 	{/if}
 
-	<footer class="mx-auto w-full max-w-6xl px-5 py-6 text-13 text-fg-3 sm:px-8">
-		Not affiliated with When2Meet.
+	<footer
+		class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-6 text-13 text-fg-3 sm:px-8"
+	>
+		<span>Not affiliated with When2Meet.</span>
+		<a class="hover:text-fg hover:underline" href="/privacy">Privacy</a>
 	</footer>
 </div>
 

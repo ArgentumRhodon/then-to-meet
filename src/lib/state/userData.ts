@@ -65,8 +65,9 @@ const flush = async () => {
 	const batch = [...queued.values()];
 	queued.clear();
 	for (const { uid, eventId, fields } of batch) {
-		// Whoever signed out in the meantime doesn't get their changes written under their account.
-		if (accounts.user?.uid !== uid) continue;
+		// Whoever signed out in the meantime doesn't get their changes written under their account,
+		// and an account being deleted gets nothing new to delete.
+		if (accounts.user?.uid !== uid || accounts.closing) continue;
 		try {
 			const { db, saveEventData } = await backend();
 			await saveEventData(db, uid, eventId, fields);
@@ -102,7 +103,7 @@ export const userData = {
 
 	saveSettings(settings: UserSettings) {
 		const uid = accounts.user?.uid;
-		if (!uid) return;
+		if (!uid || accounts.closing) return;
 		backend()
 			.then(({ db, saveSettings }) => saveSettings(db, uid, settings))
 			.catch(warn);

@@ -272,4 +272,22 @@
 	.link {
 		@apply font-medium text-fg underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-fg;
 	}
+	/* The part of a page a link pointed at, lit for a moment on arrival (see $lib/ui/pulse.ts).
+	   The glow is a shadow the same color as the fill, so the text keeps its place. */
+	.target-pulse {
+		border-radius: 0.375rem;
+		animation: target-pulse 1.8s ease-out;
+	}
+	@keyframes target-pulse {
+		0%,
+		100% {
+			background-color: transparent;
+			box-shadow: 0 0 0 0.625rem transparent;
+		}
+		15%,
+		55% {
+			background-color: var(--accent-soft);
+			box-shadow: 0 0 0 0.625rem var(--accent-soft);
+		}
+	}
 }

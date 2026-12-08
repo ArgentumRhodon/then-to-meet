@@ -151,10 +151,6 @@
 			<p class="mt-3 text-13 text-fg-3">
 				This ThenToMeet isn’t set up to hold events, so polls can’t be imported here.
 			</p>
-		{:else if accounts.resolved && !accounts.user}
-			<p class="mt-3 text-13 text-fg-3">
-				The copy is kept in your account, so importing takes signing in.
-			</p>
 		{/if}
 	</main>
 </div>

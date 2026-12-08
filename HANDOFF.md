@@ -218,8 +218,8 @@ failed. The gate matters: a default saved before the migration would overwrite m
 ```bash
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
-npm test             # 433 pass, 2 skipped (live When2Meet tests)
-npm run test:rules   # 185 emulator tests (needs Java on PATH; see below)
+npm test             # 443 pass, 2 skipped (live When2Meet tests)
+npm run test:rules   # 192 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
                           # into the console. After editing firestore.rules, REDEPLOY.
@@ -433,6 +433,40 @@ now takes an account (Google sign-in is the limit).
   click.
 - Tests: `share/shorten.test.ts`, `ui/copyShareLink.test.ts` (both new),
   `rules-tests/links.test.ts`.
+
+## Privacy page and account deletion (2026-12-08, no rules change)
+
+The user: "Build the privacy page and the account deletion. Use the taste skill."
+
+- **`/privacy`** (`routes/privacy/+page.svelte`): what's kept, who else handles it, how to
+  remove it. Every line describes what the code does, so change it when the data model or the
+  deletion changes, and move its `UPDATED` date. The reCAPTCHA entry shows only with App Check
+  set up; a ThenToMeet without Firebase gets one short paragraph. The contact line comes from
+  `PUBLIC_CONTACT_EMAIL` (`lib/contact.ts`) and is left out when that's unset: **the user has to
+  set it** (I didn't put their address on a public page unasked). Linked from the Settings menu
+  and the start page's footer; indexable (`hooks.server.ts`). It names Vercel as the host. Not
+  legal advice, and I said so.
+- **Delete account** (Settings menu, under Sign out) opens `ui/DeleteAccountDialog.svelte`,
+  which counts what the account has (`accounts.holdings`) and says it before the button.
+  `accounts.deleteAccount()` asks Google to confirm who it is first
+  (`reauthenticateWithPopup`: Firebase refuses to delete an account that hasn't signed in
+  lately, and finding that out with the data gone would leave an empty account), then
+  `deleteAccountData` (`events/account.ts`), then `deleteUser`. `accounts.closing` stops
+  `userData` saving anything back meanwhile. A failure part-way says so and can be retried.
+- **What `deleteAccountData` does** (all of it allowed by the rules as they were): deletes the
+  events the account owns, with everyone's times (my choice; the dialog gives the count and
+  says to transfer an event first to keep it); in other people's events steps down as admin and
+  removes the entries the account added; deletes `users/{uid}` and its `events`. **What it
+  leaves**: a name the account took over (`claimed`, or kept under an import's key), which was
+  the event's first and still carries the uid; short links (no owner recorded); the uid in
+  `memberUids` of an event where such a name stays or that the account once owned and handed
+  on. The privacy page says the first two.
+- Tests: `rules-tests/account.test.ts` (against the emulator), `state/accounts.delete.test.ts`
+  (the order of the steps and each failure), `lib/contact.test.ts`. Not exercised: Google's
+  re-sign-in window itself (the preview pane blocks pop-ups; the dialog showed the error and
+  deleted nothing).
+- Python on this machine reads and writes cp1252 by default: an edit script that inserts a
+  curly apostrophe writes a byte that isn't UTF-8. Use `PYTHONUTF8=1` and `encoding='utf-8'`.
 
 ## UI placement rule (the user's "single purpose" rule)
 

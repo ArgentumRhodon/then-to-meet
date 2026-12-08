@@ -9,13 +9,16 @@
 	import Monitor from '@lucide/svelte/icons/monitor';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Settings from '@lucide/svelte/icons/settings';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Sun from '@lucide/svelte/icons/sun';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { tick } from 'svelte';
 	import { formatOffset, zonePlace } from '$lib/analysis/format';
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { theme, type ThemePref } from '$lib/state/theme.svelte';
 	import { tour } from '$lib/state/tour.svelte';
+	import DeleteAccountDialog from './DeleteAccountDialog.svelte';
 	import { dismissable } from './dismissable';
 	import { keepInView } from './keepInView';
 	import { menu } from './menu';
@@ -51,6 +54,13 @@
 	const signOut = async () => {
 		close();
 		await accounts.signOut();
+	};
+
+	/** The note that asks before an account is deleted, shown once the menu is out of the way. */
+	let deleting = $state(false);
+	const askDelete = () => {
+		close();
+		deleting = true;
 	};
 
 	const choose = (value: ThemePref) => {
@@ -134,6 +144,18 @@
 									/>
 									<span class="text-13">Sign out</span>
 								</button>
+								<button
+									class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:py-2.5"
+									role="menuitem"
+									disabled={accounts.busy}
+									onclick={askDelete}
+								>
+									<Trash2
+										class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5"
+										aria-hidden="true"
+									/>
+									<span class="text-13">Delete account</span>
+								</button>
 							{:else}
 								<button
 									class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:py-2.5"
@@ -212,13 +234,27 @@
 							onclick={takeTour}
 						>
 							<Compass class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
-							<span class="flex-1 text-13">
-								Take tour
-							</span>
+							<span class="flex-1 text-13"> Take tour </span>
 						</button>
+						<a
+							class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+							role="menuitem"
+							href="/privacy"
+							onclick={close}
+						>
+							<ShieldCheck
+								class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5"
+								aria-hidden="true"
+							/>
+							<span class="flex-1 text-13">Privacy</span>
+						</a>
 					</div>
 				</div>
 			{/if}
 		</div>
 	{/if}
 </div>
+
+{#if deleting}
+	<DeleteAccountDialog onclose={() => (deleting = false)} />
+{/if}

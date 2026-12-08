@@ -93,6 +93,7 @@ Times are Unix seconds, as everywhere else. `source` is `thentomeet` or `{ when2
 3. Deploy the rules and indexes: `npm run firebase:deploy` (after `npx firebase-tools login` and `npx firebase-tools use <project-id>`). Until the rules are deployed, Firestore uses whatever rules the project was created with.
 
 4. Optional, recommended before release: **App Check**, so Firebase can turn away requests that don't come from this site in a real browser. Create a score-based reCAPTCHA key for your domain, register the web app under Firebase console > App Check > **Fraud Defense (formerly known as reCAPTCHA Enterprise)** with that key's site key, and set `PUBLIC_FIREBASE_APPCHECK_SITE_KEY` to the same site key. (The key's secret key isn't used.) Nothing is refused until you press **Enforce** there. Before you do for Cloud Firestore, give the server its own way through, or short links and link previews stop working: make a debug token under App Check > Apps > Manage debug tokens and set it as `FIREBASE_APPCHECK_SERVER_TOKEN` on your host (a secret, so not a `PUBLIC_` setting; see `src/lib/server/firebase.ts`). `.env.example` covers developing locally against App Check.
+5. Before real people use it: set `PUBLIC_CONTACT_EMAIL` (here and on your host) to the address privacy questions should go to. The privacy page at `/privacy` shows it as its contact, and has no contact line without it.
 
 To develop without touching a real project, run `npm run emulators` (needs Java for the Firestore emulator) and set `PUBLIC_FIREBASE_EMULATORS=true`.
 

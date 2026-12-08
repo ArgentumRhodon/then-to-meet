@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import type { AccountHoldings, DeletionReport } from '$lib/events/account';
 import { isNativeEventId } from '$lib/events/id';
 import type { EventSummary, NewEvent, ResyncReport } from '$lib/events/model';
 import { accountsEnabled } from '$lib/firebase/config';
@@ -75,6 +76,8 @@ class Accounts {
 	/** Settles when `resolved` turns true, for code that must know who's signed in before it reads. */
 	ready: Promise<void>;
 	busy = $state(false);
+	/** True while the account is being deleted, so nothing more is saved to it (see `userData`). */
+	closing = false;
 	#started = false;
 	#resolve!: () => void;
 
@@ -140,6 +143,71 @@ class Accounts {
 		} catch {
 			toast.fail("Couldn't sign out. Try again.");
 		} finally {
+			this.busy = false;
+		}
+	}
+
+	/** What the signed-in account has in ThenToMeet, to say before it's deleted. */
+	async holdings(): Promise<AccountHoldings | null> {
+		const user = this.user;
+		if (!user) return null;
+		const [{ getClientDb }, { accountHoldings }] = await Promise.all([
+			import('$lib/firebase/client'),
+			import('$lib/events/account')
+		]);
+		return accountHoldings(getClientDb(), user.uid);
+	}
+
+	/**
+	 * Deletes the signed-in account: what it has in ThenToMeet (see `deleteAccountData`), then the
+	 * sign-in itself. Google asks who it is again first, since Firebase only deletes an account
+	 * that signed in recently, and finding that out with the data already gone would leave an
+	 * empty account behind. Resolves to what was removed, or null if that sign-in was cancelled.
+	 * Throws with a message to show when a step fails; trying again carries on from there.
+	 */
+	async deleteAccount(): Promise<DeletionReport | null> {
+		const user = this.user;
+		if (!user || this.busy) return null;
+		this.busy = true;
+		try {
+			const [auth, client, account] = await Promise.all([
+				import('firebase/auth'),
+				import('$lib/firebase/client'),
+				import('$lib/events/account')
+			]);
+			const current = client.getClientAuth().currentUser;
+			if (!current) throw new Error('Sign in again, then delete your account.');
+			try {
+				await auth.reauthenticateWithPopup(current, new auth.GoogleAuthProvider());
+			} catch (e) {
+				const code = (e as { code?: string }).code ?? '';
+				if (CANCELLED.includes(code)) return null;
+				throw new Error(
+					code === 'auth/user-mismatch'
+						? 'That was a different Google account. Choose the one you’re signed in with.'
+						: code === 'auth/popup-blocked'
+							? 'Your browser blocked Google’s window. Allow pop-ups for this site, then try again.'
+							: 'Couldn’t confirm it’s you. Try again.'
+				);
+			}
+			this.closing = true;
+			let report: DeletionReport;
+			try {
+				report = await account.deleteAccountData(client.getClientDb(), user);
+			} catch {
+				throw new Error(
+					'Couldn’t delete everything. Check your connection and try again: it carries on from where it stopped.'
+				);
+			}
+			try {
+				await auth.deleteUser(current);
+			} catch {
+				throw new Error('Your data is deleted, but the sign-in couldn’t be. Try again.');
+			}
+			this.user = null;
+			return report;
+		} finally {
+			this.closing = false;
 			this.busy = false;
 		}
 	}

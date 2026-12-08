@@ -15,9 +15,10 @@ describe('securityHeaders', () => {
 		}
 	});
 
-	it('offers only the start page and the new-event form to search engines', () => {
+	it('offers only the start page, the new-event form and the privacy page to search engines', () => {
 		expect(securityHeaders(at('/'))).not.toHaveProperty('x-robots-tag');
 		expect(securityHeaders(at('/new'))).not.toHaveProperty('x-robots-tag');
+		expect(securityHeaders(at('/privacy'))).not.toHaveProperty('x-robots-tag');
 		for (const path of [
 			'/?e=aB3dE5gH7jK9mN1pQ3sT',
 			'/?e=aB3dE5gH7jK9mN1pQ3sT&d=60&opt=2',

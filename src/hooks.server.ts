@@ -1,9 +1,14 @@
 import type { Handle } from '@sveltejs/kit';
 import { noteOrigin } from '$lib/server/firebase';
 
-/** The pages meant to be found by searching: the start page itself, and the form for a new event. */
+/**
+ * The pages meant to be found by searching: the start page itself, the form for a new event, and
+ * the privacy page.
+ */
 const isPublicPage = (url: URL): boolean =>
-	(url.pathname === '/' && url.search === '') || url.pathname === '/new';
+	(url.pathname === '/' && url.search === '') ||
+	url.pathname === '/new' ||
+	url.pathname === '/privacy';
 
 /**
  * Headers for everything the server sends.

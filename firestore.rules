@@ -36,9 +36,10 @@ rules_version = '2';
 //     (and names that response in `lastJoin`), so neither can happen without the other. Leaving
 //     is the same the other way: the count drops by one in the write that removes the one entry
 //     `lastLeave` names. Otherwise only the owner and admins can lower the counters.
-//   - Anyone can make a short link, signed in or not, as anyone can share a long one. A short link
-//     is a share link's query string kept under a code, and the code has to be the start of the
-//     query's hash, so a code can only ever lead to the one link it was made from.
+//   - Making a short link takes an account; anyone can open one, and anyone can still share the
+//     long link. A short link is a share link's query string kept under a code, and the code has
+//     to be the start of the query's hash, so a code can only ever lead to the one link it was
+//     made from.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -393,10 +394,11 @@ service cloud.firestore {
 
     // Short links (see src/lib/share/short.ts): `/s/<code>` opens the share link whose query
     // string is kept here. The code is the first 8 characters of the query's SHA-256 in URL-safe
-    // base64, which is what makes it safe for anyone to write one: a code can't be pointed at
-    // anything but the query it comes from, and the same link shared twice is one document. The
-    // query has to look like one the app writes, and stay under 4000 characters. Links are never
-    // changed or deleted, and can't be listed.
+    // base64, so a code can't be pointed at anything but the query it comes from, and the same
+    // link shared twice is one document. Making one takes an account, which keeps a visitor with
+    // no account from filling the collection; anyone can open one. The query has to look like one
+    // the app writes, and stay under 4000 characters. Links are never changed or deleted, and
+    // can't be listed.
     match /links/{code} {
       function validLink() {
         let d = request.resource.data;
@@ -409,7 +411,7 @@ service cloud.firestore {
       }
 
       allow get: if true;
-      allow create: if validLink();
+      allow create: if signedIn() && validLink();
     }
 
     match /{document=**} {

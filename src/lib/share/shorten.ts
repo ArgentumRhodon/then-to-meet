@@ -1,5 +1,5 @@
 import { accountsEnabled } from '$lib/firebase/config';
-import { canShorten, shortPath } from './short';
+import { canShorten, CODE_LENGTH, shortPath } from './short';
 
 /** Longest a copy waits for a short link before it settles for the long one. */
 const WAIT_MS = 2500;
@@ -30,18 +30,32 @@ const codeFor = (query: string): Promise<string | null> => {
 	return code;
 };
 
+/** How long the short form of a link is, without making one: every code is the same length. */
+export const shortLinkLength = (origin: string): number =>
+	origin.length + shortPath('x'.repeat(CODE_LENGTH)).length;
+
 /**
- * The short form of a share link, `origin/s/<code>` for `origin/?<query>`. Whenever there's no
- * short one to give (no Firebase, a link too long to keep, Firestore unreachable or slow), it's
- * the long link, which always works on its own.
+ * The short form of a share link, `origin/s/<code>` for `origin/?<query>`. Short links are for
+ * people who are signed in (firestore.rules refuse one from anyone else); `signedIn` says whether
+ * this visitor is, once that's known. Whenever there's no short one to give (signed out, no
+ * Firebase, a link too long to keep, Firestore unreachable or slow), it's the long link, which
+ * always works on its own.
  */
-export const shortLink = async (origin: string, query: string): Promise<string> => {
+export const shortLink = async (
+	origin: string,
+	query: string,
+	signedIn: () => boolean | Promise<boolean>
+): Promise<string> => {
 	const long = `${origin}/${query}`;
 	if (!accountsEnabled() || !canShorten(query)) return long;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const waited = new Promise<null>((resolve) => {
 		timer = setTimeout(() => resolve(null), WAIT_MS);
 	});
-	const code = await Promise.race([codeFor(query), waited]).finally(() => clearTimeout(timer));
+	const wanted = Promise.resolve()
+		.then(signedIn)
+		.then((yes) => (yes ? codeFor(query) : null))
+		.catch(() => null);
+	const code = await Promise.race([wanted, waited]).finally(() => clearTimeout(timer));
 	return code ? `${origin}${shortPath(code)}` : long;
 };

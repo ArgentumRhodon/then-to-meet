@@ -1,24 +1,39 @@
 <script lang="ts">
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Link from '@lucide/svelte/icons/link';
+	import LogIn from '@lucide/svelte/icons/log-in';
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import { page } from '$app/state';
 	import { buildSummary } from '$lib/share/summary';
+	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { dismissable } from '$lib/ui/dismissable';
 	import { keepInView } from '$lib/ui/keepInView';
 	import { menu } from '$lib/ui/menu';
-	import { copyText } from '$lib/ui/toast.svelte';
+	import { copyText, toast } from '$lib/ui/toast.svelte';
 
 	let open = $state(false);
 
-	/** The short link, which is the long one when a short one can't be had. */
+	/** The short link when signed in; the long one otherwise, or when a short one can't be had. */
 	const link = () => app.shortShareLink(page.url.origin);
 
-	// The link is made as the menu opens, so it's usually there by the time it's asked for.
+	/** Set for a signed-out visitor whose link an account would shorten: both lengths. */
+	const shorter = $derived(open ? app.shorterLinkOffer(page.url.origin) : null);
+
+	// The link is made as the menu opens (and again once someone signs in, when it turns short),
+	// so it's usually there by the time it's asked for.
 	$effect(() => {
+		void accounts.user;
 		if (open) void link();
 	});
+
+	const signInForShorter = async () => {
+		open = false;
+		if (!(await accounts.signIn())) return;
+		// Back where they were, one click from the short link.
+		open = true;
+		toast.show('Signed in. The links you copy are short now.');
+	};
 
 	const copyLink = () => {
 		copyText(link(), 'Link copied');
@@ -92,6 +107,23 @@
 					>
 				</span>
 			</button>
+			{#if shorter}
+				<div class="my-1 border-t border-line" role="separator"></div>
+				<button
+					class="flex w-full gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-subtle disabled:opacity-60"
+					role="menuitem"
+					disabled={accounts.busy}
+					onclick={signInForShorter}
+				>
+					<LogIn class="mt-0.5 size-4 shrink-0 text-fg-2" aria-hidden="true" />
+					<span>
+						<span class="block text-13 font-medium">Sign in for a shorter link</span>
+						<span class="block text-xs text-fg-3 tabular-nums"
+							>{shorter.short} characters instead of {shorter.long}.</span
+						>
+					</span>
+				</button>
+			{/if}
 		</div>
 	{/if}
 </div>

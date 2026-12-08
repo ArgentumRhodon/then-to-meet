@@ -26,7 +26,8 @@ import { MAX_GROUPS } from '$lib/events/groups';
 import { isNativeEventId } from '$lib/events/id';
 import type { ResyncReport } from '$lib/events/model';
 import { toast } from '$lib/ui/toast.svelte';
-import { shortLink } from '$lib/share/shorten';
+import { canShorten } from '$lib/share/short';
+import { shortLink, shortLinkLength } from '$lib/share/shorten';
 import { shareRoles, shareSearch } from '$lib/share/url';
 import type { PeopleGroup, Role, Roles, TimeRange, W2MEvent } from '$lib/types';
 import { fetchPoll } from '$lib/w2m/fetch';
@@ -772,14 +773,31 @@ class AppState {
 	}
 
 	/**
-	 * The same link in its short form, `origin/s/<code>`, which is what gets copied. It's the
-	 * long one whenever a short one can't be had (see `shortLink`). The demo's is always long:
-	 * it's rebuilt every week, so a link to it kept forever would be kept for nothing.
+	 * The same link in its short form, `origin/s/<code>`, which is what gets copied by someone
+	 * who's signed in. It's the long one for everyone else, and whenever a short one can't be had
+	 * (see `shortLink`). The demo's is always long: it's rebuilt every week, so a link to it kept
+	 * forever would be kept for nothing.
 	 */
 	shortShareLink(origin: string, picks: TimeRange[] = this.selection): Promise<string> {
 		if (!this.event) return Promise.resolve('');
 		if (this.event.id === DEMO_ID) return Promise.resolve(this.shareLink(origin, picks));
-		return shortLink(origin, this.search({ withZone: true, picks, forSharing: true }));
+		return shortLink(origin, this.search({ withZone: true, picks, forSharing: true }), async () => {
+			await accounts.ready;
+			return accounts.user !== null;
+		});
+	}
+
+	/**
+	 * What signing in would do for the link this visitor copies: the lengths of the short link
+	 * and of the long one they get now. Null when it would change nothing: they're signed in
+	 * already (or it isn't known yet), accounts are off, or the link can't be shortened.
+	 */
+	shorterLinkOffer(origin: string): { short: number; long: number } | null {
+		if (!this.event || this.event.id === DEMO_ID) return null;
+		if (!accounts.enabled || !accounts.resolved || accounts.user) return null;
+		const query = this.search({ withZone: true, forSharing: true });
+		if (!canShorten(query)) return null;
+		return { short: shortLinkLength(origin), long: origin.length + 1 + query.length };
 	}
 
 	/**

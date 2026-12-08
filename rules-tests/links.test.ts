@@ -10,22 +10,27 @@ afterAll(closeClients);
 const QUERY = '?e=37770496-Q54T9&d=60&in=1,2&opt=3&g=Group+1&at=279817200&tz=America/New_York';
 
 describe('short links', () => {
-	it('lets anyone make one and anyone open it, signed in or not', async () => {
-		const [visitor, user, reader] = [await client(false), await client(), await client(false)];
-		const code = await saveLink(visitor.db, QUERY);
+	it('lets an account make one and anyone open it, signed in or not', async () => {
+		const [user, reader, other] = [await client(), await client(false), await client()];
+		const code = await saveLink(user.db, QUERY);
 		expect(code).toBe(await shortCode(QUERY));
 		expect(await readLink(reader.db, code!)).toBe(QUERY);
+		expect(await readLink(other.db, code!)).toBe(QUERY);
+	});
 
-		const other = '?e=AbCdEfGhIjKlMnOpQrSt&d=30';
-		const second = await saveLink(user.db, other);
-		expect(await readLink(reader.db, second!)).toBe(other);
+	it('refuses one from a visitor who is not signed in', async () => {
+		const [visitor, reader] = [await client(false), await client(false)];
+		expect(await denied(saveLink(visitor.db, QUERY))).toBe(true);
+		expect(await readLink(reader.db, await shortCode(QUERY))).toBeNull();
 	});
 
 	it('keeps one link for a setup however often it is shared', async () => {
-		const [a, b] = [await client(false), await client()];
+		const [a, b, visitor] = [await client(), await client(), await client(false)];
 		const code = await saveLink(a.db, QUERY);
 		expect(await saveLink(b.db, QUERY)).toBe(code);
 		expect(await saveLink(a.db, QUERY)).toBe(code);
+		// Already there, so even a visitor asking for it is handed the code; nothing is written.
+		expect(await saveLink(visitor.db, QUERY)).toBe(code);
 	});
 
 	it('says there is no link for a code nobody made', async () => {
@@ -34,7 +39,7 @@ describe('short links', () => {
 	});
 
 	it('gives no code to a query that is too long or not a share link', async () => {
-		const a = await client(false);
+		const a = await client();
 		expect(await saveLink(a.db, `?e=1-abc&g=${'x'.repeat(MAX_QUERY)}`)).toBeNull();
 		expect(await saveLink(a.db, '?next=//elsewhere.example')).toBeNull();
 	});
@@ -42,7 +47,7 @@ describe('short links', () => {
 
 describe('what the rules allow of a short link', () => {
 	const write = async (q: string, data: object = {}, code?: string) => {
-		const a = await client(false);
+		const a = await client();
 		return setDoc(doc(a.db, 'links', code ?? (await shortCode(q))), {
 			q,
 			createdAt: 1,
@@ -55,6 +60,12 @@ describe('what the rules allow of a short link', () => {
 		await write('?e=1-abc');
 	});
 
+	it('refuses a good link written without an account', async () => {
+		const visitor = await client(false);
+		const ref = doc(visitor.db, 'links', await shortCode(QUERY));
+		expect(await denied(setDoc(ref, { q: QUERY, createdAt: 1 }))).toBe(true);
+	});
+
 	it.each([
 		['under a code that is not its own', () => write(QUERY, {}, 'Ab3dE9xQ')],
 		['under its whole hash rather than the start of it', () => write(QUERY, {}, 'x'.repeat(43))],
@@ -62,7 +73,7 @@ describe('what the rules allow of a short link', () => {
 		[
 			'without a time',
 			async () => {
-				const a = await client(false);
+				const a = await client();
 				return setDoc(doc(a.db, 'links', await shortCode(QUERY)), { q: QUERY });
 			}
 		],
@@ -70,7 +81,7 @@ describe('what the rules allow of a short link', () => {
 		[
 			'with a query that is not text',
 			async () => {
-				const a = await client(false);
+				const a = await client();
 				return setDoc(doc(a.db, 'links', 'Ab3dE9xQ'), { q: 5, createdAt: 1 });
 			}
 		],

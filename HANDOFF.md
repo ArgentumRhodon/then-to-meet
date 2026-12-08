@@ -218,8 +218,8 @@ failed. The gate matters: a default saved before the migration would overwrite m
 ```bash
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
-npm test             # 418 pass, 2 skipped (live When2Meet tests)
-npm run test:rules   # 183 emulator tests (needs Java on PATH; see below)
+npm test             # 425 pass, 2 skipped (live When2Meet tests)
+npm run test:rules   # 185 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
                           # into the console. After editing firestore.rules, REDEPLOY.
@@ -407,6 +407,23 @@ reCAPTCHA); deleting an account's saved
 settings or the account. Console checks only they can make: only Google sign-in enabled, the
 production domain authorized, the OAuth consent screen published, the API key restricted, a
 budget alert.
+
+## Short links need an account (2026-12-08, rules changed: redeploy)
+
+The user: "Let's make short links signed-in only and do full-length links on normal users."
+App Check keeps scripts out but puts no cap on how many links one visitor makes, so making one
+now takes an account (Google sign-in is the limit).
+
+- `firestore.rules`: `links` create is `signedIn() && validLink()`. Opening one stays open to
+  everyone, so links already shared keep working.
+- `share/shorten.ts` `shortLink(origin, query, signedIn)`: signed out, it returns the long link
+  and never touches Firestore. `app.shortShareLink` passes a check that waits for
+  `accounts.ready`.
+- The Share menu (`main/ShareMenu.svelte`) shows a signed-out visitor a third row under a
+  hairline, "Sign in for a shorter link", with the two lengths as its second line
+  (`app.shorterLinkOffer`). It signs in, reopens the menu, and says so in a toast. It isn't
+  shown on the demo, with accounts off, or before it's known who's signed in.
+- Tests: `share/shorten.test.ts` (new), `rules-tests/links.test.ts`.
 
 ## UI placement rule (the user's "single purpose" rule)
 

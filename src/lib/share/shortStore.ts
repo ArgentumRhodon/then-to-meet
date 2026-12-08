@@ -2,9 +2,10 @@ import { doc, getDoc, setDoc, type Firestore } from 'firebase/firestore';
 import { canShorten, shortCode } from './short';
 
 /*
- * Short links in Firestore, through the web SDK: written by the browser of whoever shares a link,
- * signed in or not, and read by the server when someone opens one. Pass the `Firestore` from
- * `$lib/firebase/client`. firestore.rules allow a link to be made and read, never changed.
+ * Short links in Firestore, through the web SDK: written by the browser of a signed-in person who
+ * shares a link, and read by the server when anyone opens one. Pass the `Firestore` from
+ * `$lib/firebase/client`. firestore.rules allow an account to make a link and anyone to read one;
+ * a link is never changed.
  */
 
 interface LinkDoc {

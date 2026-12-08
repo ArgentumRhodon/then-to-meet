@@ -79,16 +79,28 @@ const writeWhenReady = async (text: Promise<string>): Promise<void> => {
 	await navigator.clipboard.writeText(await text);
 };
 
-/** Copies text, or text that's still being worked out (like a link being shortened). */
-export const copyText = async (
-	text: string | Promise<string>,
-	confirmation = 'Copied'
-): Promise<void> => {
+/** Puts text on the clipboard and says nothing. False when the browser wouldn't allow it. */
+export const writeClipboard = async (text: string | Promise<string>): Promise<boolean> => {
 	try {
 		if (typeof text === 'string') await navigator.clipboard.writeText(text);
 		else await writeWhenReady(text);
-		toast.show(confirmation);
+		return true;
 	} catch {
-		toast.fail("Couldn't copy. Your browser blocked clipboard access.");
+		return false;
 	}
+};
+
+/**
+ * Copies text, or text that's still being worked out (like a link being shortened), and says so,
+ * with a button on the message when there's something to do next. False when it couldn't.
+ */
+export const copyText = async (
+	text: string | Promise<string>,
+	confirmation = 'Copied',
+	action: ToastAction | null = null
+): Promise<boolean> => {
+	const copied = await writeClipboard(text);
+	if (copied) toast.show(confirmation, action);
+	else toast.fail("Couldn't copy. Your browser blocked clipboard access.");
+	return copied;
 };

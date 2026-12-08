@@ -792,10 +792,13 @@ class AppState {
 	 * and of the long one they get now. Null when it would change nothing: they're signed in
 	 * already (or it isn't known yet), accounts are off, or the link can't be shortened.
 	 */
-	shorterLinkOffer(origin: string): { short: number; long: number } | null {
+	shorterLinkOffer(
+		origin: string,
+		picks: TimeRange[] = this.selection
+	): { short: number; long: number } | null {
 		if (!this.event || this.event.id === DEMO_ID) return null;
 		if (!accounts.enabled || !accounts.resolved || accounts.user) return null;
-		const query = this.search({ withZone: true, forSharing: true });
+		const query = this.search({ withZone: true, picks, forSharing: true });
 		if (!canShorten(query)) return null;
 		return { short: shortLinkLength(origin), long: origin.length + 1 + query.length };
 	}

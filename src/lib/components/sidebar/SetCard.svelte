@@ -8,6 +8,7 @@
 	import { meetingsFor } from '$lib/share/calendar';
 	import { app } from '$lib/state/app.svelte';
 	import { layout } from '$lib/ui/layout.svelte';
+	import { copyShareLink } from '$lib/ui/copyShareLink';
 	import { copyText } from '$lib/ui/toast.svelte';
 	import Attendees from './Attendees.svelte';
 	import CalendarButtons from './CalendarButtons.svelte';
@@ -158,12 +159,10 @@
 				<button
 					class="btn btn-ghost btn-sm btn-icon"
 					onclick={() =>
-						copyText(
-							app.shortShareLink(
-								page.url.origin,
-								starts.map((t) => ({ start: t, end: t + length }))
-							),
-							'Link to these times copied'
+						copyShareLink(
+							page.url.origin,
+							'Link to these times copied',
+							starts.map((t) => ({ start: t, end: t + length }))
 						)}
 					aria-label="Copy link to these times"
 					title="Copy a link that opens this event with these times highlighted"

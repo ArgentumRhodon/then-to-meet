@@ -218,7 +218,7 @@ failed. The gate matters: a default saved before the migration would overwrite m
 ```bash
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
-npm test             # 425 pass, 2 skipped (live When2Meet tests)
+npm test             # 433 pass, 2 skipped (live When2Meet tests)
 npm run test:rules   # 185 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
@@ -423,7 +423,16 @@ now takes an account (Google sign-in is the limit).
   hairline, "Sign in for a shorter link", with the two lengths as its second line
   (`app.shorterLinkOffer`). It signs in, reopens the menu, and says so in a toast. It isn't
   shown on the demo, with accounts off, or before it's known who's signed in.
-- Tests: `share/shorten.test.ts` (new), `rules-tests/links.test.ts`.
+- The link buttons on the picked-time panel and the suggested-time cards (`PickedTime`,
+  `BlockCard`, `SetCard`) copy through `ui/copyShareLink.ts`. The user: "Those will likely be
+  used the most." The first long link a signed-out visitor copies in a visit gets a toast that
+  says "Link copied" with a **Sign in to shorten** button; later copies get the plain toast (my
+  choice, so it isn't a ten-second toast on every copy; the Share menu row stays). The button
+  signs in, then copies the short link over the long one ("Short link copied"), or says "Signed
+  in. Copy the link again for the short one." when the browser won't copy that long after the
+  click.
+- Tests: `share/shorten.test.ts`, `ui/copyShareLink.test.ts` (both new),
+  `rules-tests/links.test.ts`.
 
 ## UI placement rule (the user's "single purpose" rule)
 

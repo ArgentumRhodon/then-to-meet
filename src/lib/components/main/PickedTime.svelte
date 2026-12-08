@@ -16,6 +16,7 @@
 	import { app } from '$lib/state/app.svelte';
 	import Avatar from '$lib/ui/Avatar.svelte';
 	import { layout } from '$lib/ui/layout.svelte';
+	import { copyShareLink } from '$lib/ui/copyShareLink';
 	import { copyText } from '$lib/ui/toast.svelte';
 	import CalendarButtons from '../sidebar/CalendarButtons.svelte';
 	import MissingList from '../sidebar/MissingList.svelte';
@@ -186,8 +187,8 @@
 			<button
 				class="btn btn-ghost btn-sm btn-icon"
 				onclick={() =>
-					copyText(
-						app.shortShareLink(page.url.origin),
+					copyShareLink(
+						page.url.origin,
 						several ? 'Link to these times copied' : 'Link to this time copied'
 					)}
 				aria-label={several ? 'Copy link to these times' : 'Copy link to this time'}

@@ -1,5 +1,6 @@
 import {
 	collection,
+	deleteDoc,
 	doc,
 	getDoc,
 	getDocs,
@@ -59,6 +60,10 @@ export const saveEventData = (
 	const clean = forFirestore(fields);
 	return setDoc(eventRef(db, uid, eventId), clean, { mergeFields: Object.keys(clean) });
 };
+
+/** Deletes everything saved about an event. Deleting what was never saved does nothing. */
+export const dropEventData = (db: Firestore, uid: string, eventId: string): Promise<void> =>
+	deleteDoc(eventRef(db, uid, eventId));
 
 /** The events opened most recently, newest first; ones taken off the list (openedAt 0) are skipped. */
 export const loadRecent = async (

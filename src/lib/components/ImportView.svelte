@@ -9,6 +9,7 @@
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { localZone } from '$lib/state/app.svelte';
 	import { recent } from '$lib/state/recent.svelte';
+	import { userData } from '$lib/state/userData';
 	import type { W2MEvent } from '$lib/types';
 	import SettingsMenu from '$lib/ui/SettingsMenu.svelte';
 	import { toast } from '$lib/ui/toast.svelte';
@@ -54,7 +55,8 @@
 		let current = true;
 		accounts.findImport(id).then((copy) => {
 			if (!current) return;
-			if (copy) void goto(copyLink(copy), { replaceState: true });
+			// An import under way opens the copy itself, once all of it is written.
+			if (copy && !importing) void goto(copyLink(copy), { replaceState: true });
 			else checked = true;
 		});
 		return () => (current = false);
@@ -86,6 +88,9 @@
 			if (!copy) return;
 			// A poll that was on the recent list leaves it for the copy to take its place.
 			recent.forget(poll.id);
+			// A new copy starts with nothing saved: one imported before and deleted since had the
+			// same ID, and its setup would mark everyone here as new.
+			if (copy.created) await userData.dropEvent(copy.id);
 			toast.show(copy.created ? 'Imported to ThenToMeet' : 'Opened your copy of this poll');
 			await goto(copyLink(copy.id), { replaceState: true });
 		} finally {

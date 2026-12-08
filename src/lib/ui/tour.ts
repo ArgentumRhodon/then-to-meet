@@ -1,7 +1,13 @@
 /*
  * The tour of an open event: what it points at and says, and where its card goes. The pieces of
- * the page it points at carry a matching `data-tour` attribute; a step whose piece isn't on screen
- * (no heatmap on a phone, no "add your times" on the demo) is left out.
+ * the page it points at name the steps they're for in a `data-tour` attribute (several, with
+ * spaces between, when more than one step points at the same piece); a step whose piece isn't on
+ * screen (no heatmap on a phone, no "add your times" on the demo) is left out. That's also how a
+ * step is kept for the people it applies to: the page only names it for them.
+ *
+ * There are two parts. `STEPS` is the tour everyone gets. `ADMIN_STEPS` covers what an event's
+ * owner and admins can do, and is offered to them at the end of the first, or on its own from the
+ * Manage menu.
  */
 
 export type TourSide = 'top' | 'bottom' | 'left' | 'right';
@@ -19,6 +25,14 @@ export interface TourStep {
 }
 
 export const STEPS: readonly TourStep[] = [
+	// Takes the place of the next step on an imported poll, for someone who isn't in it yet as far
+	// as the app can tell: their times may already be there under their name.
+	{
+		target: 'claim',
+		title: 'Claim your times',
+		body: 'This event was imported from When2Meet. If you answered there, {tap} Add your times and enter your name exactly as it’s listed. Signed in, that ties those times to your account.',
+		side: 'right'
+	},
 	{
 		target: 'respond',
 		title: 'Add your times',
@@ -66,6 +80,48 @@ export const STEPS: readonly TourStep[] = [
 		side: 'bottom'
 	}
 ];
+
+export const ADMIN_STEPS: readonly TourStep[] = [
+	{
+		target: 'admin-remove',
+		section: 'people',
+		title: 'Remove people',
+		body: 'Check one or more people in the list and Remove appears here. It deletes their times and password; anyone can add the name again.',
+		side: 'right'
+	},
+	// The owner's alone.
+	{
+		target: 'admin-choose',
+		section: 'people',
+		title: 'Choose admins',
+		body: 'Check one person and choose Make admin. Admins can remove people and update the event, but not delete it or hand it on. Only a name tied to an account can be an admin.',
+		side: 'right'
+	},
+	// An imported poll's.
+	{
+		target: 'admin-update',
+		title: 'Update from When2Meet',
+		body: 'Manage brings in people and times added to the poll since it was imported. Times changed here stay as they are.',
+		side: 'bottom'
+	},
+	// The owner's alone.
+	{
+		target: 'admin-owner',
+		title: 'Transfer or delete the event',
+		body: 'Manage also hands the event to someone whose name is tied to an account, or deletes it along with everyone’s times.',
+		side: 'bottom'
+	},
+	// An admin's.
+	{
+		target: 'admin-leave',
+		title: 'Step down as admin',
+		body: 'Manage is where you give the role up. You keep your times, and only the owner can make you an admin again.',
+		side: 'bottom'
+	}
+];
+
+/** Which part of the tour to run. */
+export type TourPart = 'main' | 'admin';
 
 /** A step's text for this device: fingers tap, mice click. */
 export const fill = (text: string, touch: boolean): string =>

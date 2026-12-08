@@ -218,8 +218,8 @@ failed. The gate matters: a default saved before the migration would overwrite m
 ```bash
 npm run dev          # .claude/launch.json also has "dev" on port 5180
 npm run check        # svelte-check: 0 errors expected
-npm test             # 443 pass, 2 skipped (live When2Meet tests)
-npm run test:rules   # 192 emulator tests (needs Java on PATH; see below)
+npm test             # 453 pass, 2 skipped (live When2Meet tests)
+npm run test:rules   # 193 emulator tests (needs Java on PATH; see below)
 npm run build
 npm run firebase:deploy   # pushes firestore.rules + indexes only (not hosting); or paste the rules
                           # into the console. After editing firestore.rules, REDEPLOY.
@@ -638,6 +638,34 @@ it (Next / Back / Esc, arrow keys).
   is inert, Escape ends it, and Workspace's own Escape handling already steps aside for an open
   dialog). It re-measures the target every frame, so scrolling, resizing and live updates are
   followed. `highlight` and `place` in `ui/tour.ts` are pure and tested (`tour.test.ts`).
+
+### Claiming times and the admin part (2026-12-08, no rules change)
+
+- **A `data-tour` attribute can name several steps**, with spaces between (`find` matches with
+  `~=`). That's also how a step is kept for the people it applies to: the page only names it for
+  them, and a step nobody names is left out like any other missing target.
+- **`claim` takes the place of `respond`** on an imported poll for someone the app can't place yet
+  (`RespondCard`: `event.importedFrom && !you`). It says how a name that came over from When2Meet
+  becomes yours: Add your times, the same name, save; signed in, `submitResponse` ties it to the
+  account. The respond dialog says so too, under the name, when a signed-in user has typed a name
+  with no account on it ("Saving ties them to your account").
+- **`ADMIN_STEPS`** are the owner's and admins' controls: `admin-remove` (everyone who manages)
+  and `admin-choose` (owner) on the selection row (`SelectionBar`), then `admin-update` (imported
+  polls), `admin-owner` (owner) or `admin-leave` (admin) on the Manage button (`ManageMenu`).
+  Someone who manages the event is offered them on the tour's last step ("Tour admin controls",
+  which appends them to the same run), and **Manage → Tour admin controls** runs them alone
+  (`tour.startAdmin`, which doesn't count as having taken the tour). Nothing is offered where
+  there's nothing to manage (the demo, someone else's event).
+
+## Importing a poll again (2026-12-08, no rules change)
+
+A copy's ID comes from the account and the poll (`importedEventId`), so a poll imported again after
+its copy was deleted gets the same ID, and `users/{uid}/events/{id}` from the old copy was read as
+the new one's. Its `prefs.seen` was empty by then (the live listener watched the responses go
+before the event did), so everyone in the new copy was marked New. `ImportView` now calls
+`userData.dropEvent(id)` after an import that created the copy: it deletes that document, forgets
+what was queued and known for it, and stops a write already on its way out (`drops`). Also there:
+the look-up for an existing copy no longer opens one while an import is still writing it.
 
 ## Where else the context lives
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
+	import Compass from '@lucide/svelte/icons/compass';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
@@ -7,6 +8,7 @@
 	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { recent } from '$lib/state/recent.svelte';
+	import { tour } from '$lib/state/tour.svelte';
 	import ConfirmDialog from '$lib/ui/ConfirmDialog.svelte';
 	import { closeEvent } from '$lib/navigation';
 	import { dismissable } from '$lib/ui/dismissable';
@@ -47,6 +49,13 @@
 			: []
 	);
 
+	/** The admin steps of the tour that point at the button: one for each thing the menu holds. */
+	const tourSteps = $derived(
+		[app.event?.importedFrom && 'admin-update', owner ? 'admin-owner' : 'admin-leave']
+			.filter(Boolean)
+			.join(' ')
+	);
+
 	/** Pulls the When2Meet poll's changes into an imported copy. */
 	const update = async () => {
 		if (updating) return;
@@ -82,6 +91,7 @@
 			bind:this={button}
 			aria-expanded={open}
 			title="Manage this event"
+			data-tour={tourSteps}
 		>
 			<SlidersHorizontal class="size-3.5 text-fg-2 pointer-coarse:size-4.5" aria-hidden="true" />
 			Manage
@@ -162,6 +172,23 @@
 						</span>
 					</button>
 				{/if}
+				<div class="my-1 border-t border-line" role="separator"></div>
+				<button
+					class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+					role="menuitem"
+					onclick={() => {
+						open = false;
+						tour.startAdmin();
+					}}
+				>
+					<Compass class="size-4 shrink-0 text-fg-2 pointer-coarse:size-5" aria-hidden="true" />
+					<span class="flex-1">
+						<span class="block text-13">Tour admin controls</span>
+						<span class="block text-xs text-fg-3"
+							>What you can do as {owner ? 'owner' : 'an admin'}</span
+						>
+					</span>
+				</button>
 			</div>
 		{/if}
 	</div>

@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { fill, highlight, place, STEPS } from './tour';
+import { ADMIN_STEPS, fill, highlight, place, STEPS } from './tour';
 
 const view = { width: 1000, height: 800 };
 const card = { width: 300, height: 150 };
 
 describe('STEPS', () => {
-	it('points each step at a different part of the page', () => {
-		const targets = STEPS.map((step) => step.target);
+	it('gives each step a name of its own, across both parts', () => {
+		const targets = [...STEPS, ...ADMIN_STEPS].map((step) => step.target);
 		expect(new Set(targets).size).toBe(targets.length);
+	});
+
+	it('names steps in single words, so a piece of the page can list several', () => {
+		for (const { target } of [...STEPS, ...ADMIN_STEPS]) expect(target).toMatch(/^[a-z-]+$/);
+	});
+
+	it('keeps each step short enough to read at a glance', () => {
+		for (const { title, body } of [...STEPS, ...ADMIN_STEPS]) {
+			expect(title.length).toBeLessThanOrEqual(32);
+			expect(body.split(/\s+/).length).toBeLessThanOrEqual(36);
+		}
 	});
 });
 

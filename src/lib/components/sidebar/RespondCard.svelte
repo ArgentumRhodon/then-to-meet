@@ -14,9 +14,14 @@
 	/** Whether you've marked any times; an entry without any is still asked to. */
 	const answered = $derived(!!you && event.people.some((p) => p.id === you.id));
 	const others = $derived(event.people.filter((p) => p.id !== you?.id).length);
+	/**
+	 * Which step of the tour points here. On an imported poll, someone the app can't place yet may
+	 * already be on the list, so the tour says how to take that name up instead.
+	 */
+	const tourStep = $derived(event.importedFrom && !you ? 'claim' : 'respond');
 </script>
 
-<section class="border-b border-line p-4" aria-labelledby="respond-card-title" data-tour="respond">
+<section class="border-b border-line p-4" aria-labelledby="respond-card-title" data-tour={tourStep}>
 	{#if you && answered}
 		<div class="flex items-center gap-3">
 			<Avatar id={you.id} name={you.name} size={32} />

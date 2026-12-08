@@ -211,7 +211,10 @@
 						bind:value={name}
 					/>
 					<p id="respond-name-help" class="mt-1.5 text-xs text-fg-3">
-						{#if existing}
+						{#if existing && accounts.user && !existing.uid}
+							<!-- How a name that came over from When2Meet becomes this account's. -->
+							This name is already here, so you’re editing its times. Saving ties them to your account.
+						{:else if existing}
 							This name is already here, so you’re editing its times.
 						{:else}
 							A name that’s already here edits that person’s times.

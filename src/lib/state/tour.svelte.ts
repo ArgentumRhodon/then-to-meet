@@ -1,4 +1,5 @@
 import { openEvent } from '$lib/navigation';
+import type { TourPart } from '$lib/ui/tour';
 import { toast } from '$lib/ui/toast.svelte';
 import { DEMO_ID } from '$lib/w2m/id';
 import { app } from './app.svelte';
@@ -17,6 +18,8 @@ import { userData } from './userData';
 class Tour {
 	/** Whether the tour is on screen. */
 	active = $state(false);
+	/** Which part it opens on: the tour everyone gets, or the admin controls alone. */
+	part: TourPart = 'main';
 	/** Whether the tour has been taken or turned down: in this browser, to begin with. */
 	seen = $state(wasToured());
 	/** Whether `seen` can be trusted yet: an account's answer has to load first. */
@@ -38,12 +41,24 @@ class Tour {
 	start({ hint = false } = {}) {
 		this.#see();
 		this.#hint = hint;
+		this.part = 'main';
 		if (app.event) {
 			this.active = true;
 			return;
 		}
 		this.#waitingFor = DEMO_ID;
 		void openEvent(DEMO_ID);
+	}
+
+	/**
+	 * Starts on the admin controls alone, for the owner or an admin of the open event. It isn't the
+	 * tour everyone is offered, so taking it leaves that offer standing.
+	 */
+	startAdmin() {
+		if (!app.event) return;
+		this.#hint = false;
+		this.part = 'admin';
+		this.active = true;
 	}
 
 	/** An event is on screen: if the tour was waiting for it, it starts. */

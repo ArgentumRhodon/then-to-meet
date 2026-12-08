@@ -6,6 +6,7 @@
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Funnel from '@lucide/svelte/icons/funnel';
 	import X from '@lucide/svelte/icons/x';
+	import { accounts } from '$lib/state/accounts.svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { groups } from '$lib/state/groups.svelte';
 	import type { PeopleGroup, Person, Role } from '$lib/types';
@@ -75,12 +76,25 @@
 		}
 	};
 
+	/**
+	 * The admin steps of the tour that point here: removing people is for the owner and admins of a
+	 * stored event, choosing admins for the owner alone (see SelectionManage).
+	 */
+	const tourSteps = $derived.by(() => {
+		const event = app.event;
+		if (event?.source !== 'thentomeet' || !accounts.manages(event)) return undefined;
+		return accounts.owns(event) ? 'admin-remove admin-choose' : 'admin-remove';
+	});
+
 	const indeterminate = (node: HTMLInputElement) => {
 		node.indeterminate = visibleSelected > 0 && !allVisible;
 	};
 </script>
 
-<div class="flex min-h-9 items-center gap-2.5 px-4 py-1 pointer-coarse:min-h-11">
+<div
+	class="flex min-h-9 items-center gap-2.5 px-4 py-1 pointer-coarse:min-h-11"
+	data-tour={tourSteps}
+>
 	<input
 		type="checkbox"
 		class="size-4 shrink-0 cursor-pointer accent-accent pointer-coarse:size-5"

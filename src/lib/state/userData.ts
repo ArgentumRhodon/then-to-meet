@@ -27,6 +27,11 @@ const backend = async () => {
 };
 
 const queued = new Map<string, { uid: string; eventId: string; fields: UserEventData }>();
+/**
+ * How many times each `uid/eventId` has been dropped (see `dropEvent`). A write that was already
+ * on its way out when its event was dropped notices the count moved and stays unsent.
+ */
+const drops = new Map<string, number>();
 /** What Firestore is known to hold, as JSON, per `uid/eventId/field`. */
 const known = new Map<string, string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,8 +73,12 @@ const flush = async () => {
 		// Whoever signed out in the meantime doesn't get their changes written under their account,
 		// and an account being deleted gets nothing new to delete.
 		if (accounts.user?.uid !== uid || accounts.closing) continue;
+		const key = `${uid}/${eventId}`;
+		const dropped = drops.get(key);
 		try {
 			const { db, saveEventData } = await backend();
+			// Dropped while this was loading: what's here describes the event that was there before.
+			if (drops.get(key) !== dropped) continue;
 			await saveEventData(db, uid, eventId, fields);
 			for (const [field, value] of Object.entries(fields)) {
 				known.set(knownKey(uid, eventId, field), JSON.stringify(value));
@@ -146,6 +155,29 @@ export const userData = {
 
 	/** Sends anything waiting right away, like before leaving an event. */
 	flush,
+
+	/**
+	 * Deletes everything saved about an event, and anything still waiting to be saved. For an ID
+	 * that's about to belong to a new event: a poll imported again after its copy was deleted gets
+	 * the same ID, and the old copy's setup (its roles, and who had responded when it was last
+	 * seen, which is nobody once it's been deleted) would be read as the new one's.
+	 */
+	async dropEvent(eventId: string): Promise<void> {
+		const uid = accounts.user?.uid;
+		if (!uid) return;
+		const key = `${uid}/${eventId}`;
+		drops.set(key, (drops.get(key) ?? 0) + 1);
+		queued.delete(key);
+		for (const field of [...known.keys()]) {
+			if (field.startsWith(`${key}/`)) known.delete(field);
+		}
+		try {
+			const { db, dropEventData } = await backend();
+			await dropEventData(db, uid, eventId);
+		} catch (e) {
+			warn(e);
+		}
+	},
 
 	async loadRecent(): Promise<RecentEvent[]> {
 		const uid = await signedInUid();

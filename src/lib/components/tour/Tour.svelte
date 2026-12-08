@@ -3,13 +3,24 @@
 	import { onMount, tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { tour } from '$lib/state/tour.svelte';
-	import { fill, highlight, place, STEPS, type Box, type TourStep } from '$lib/ui/tour';
+	import {
+		ADMIN_STEPS,
+		fill,
+		highlight,
+		place,
+		STEPS,
+		type Box,
+		type TourStep
+	} from '$lib/ui/tour';
 
 	/**
 	 * The tour itself: the page dims but for the part a step is about, and a card beside that part
 	 * says what it's for. It's a modal dialog covering the window, which is what keeps the keyboard
 	 * and screen readers inside the card and makes Escape end it. The page under it isn't changed,
 	 * except that folded sections the tour points into are opened for its length.
+	 *
+	 * Someone who manages the event is offered the admin controls on the last step, as more steps
+	 * on the end of the same tour.
 	 */
 
 	const coarse = new MediaQuery('(pointer: coarse)');
@@ -24,6 +35,8 @@
 	let index = $state(0);
 	const step = $derived(steps.at(index));
 	const last = $derived(index === steps.length - 1);
+	/** The admin steps this page has something to show for, until they're taken up. */
+	let more = $state.raw<TourStep[]>([]);
 
 	/** What the current step points at, the lit area around it, and where the card sits. */
 	let target: HTMLElement | null = null;
@@ -32,7 +45,7 @@
 
 	/** The piece of the page a step points at, skipping copies a layout has hidden. */
 	const find = (key: string): HTMLElement | null =>
-		[...document.querySelectorAll<HTMLElement>(`[data-tour="${key}"]`)].find(
+		[...document.querySelectorAll<HTMLElement>(`[data-tour~="${key}"]`)].find(
 			(el) => el.getClientRects().length > 0
 		) ?? null;
 
@@ -90,6 +103,15 @@
 
 	const next = () => (last ? dialog?.close() : go(index + 1, 1));
 
+	/** Carries on into the admin controls: their steps join the end of the tour. */
+	const carryOn = () => {
+		steps = [...steps, ...more];
+		more = [];
+		go(index + 1, 1);
+		// The button that was pressed is gone with the offer.
+		nextButton?.focus();
+	};
+
 	const back = () => {
 		go(index - 1, -1);
 		// On the first step the Back button goes; focus moves on rather than getting lost.
@@ -110,7 +132,7 @@
 
 		const open = async () => {
 			// Before the dialog opens: under it, the page can't be pressed.
-			for (const section of new Set(STEPS.map((s) => s.section))) {
+			for (const section of new Set([...STEPS, ...ADMIN_STEPS].map((s) => s.section))) {
 				if (!section) continue;
 				const folded = `[data-tour-toggle="${section}"][aria-expanded="false"]`;
 				for (const toggle of document.querySelectorAll<HTMLElement>(folded)) {
@@ -120,7 +142,12 @@
 			}
 			await tick();
 			if (gone) return;
-			steps = STEPS.filter((s) => find(s.target));
+			const admin = ADMIN_STEPS.filter((s) => find(s.target));
+			if (tour.part === 'admin') steps = admin;
+			else {
+				steps = STEPS.filter((s) => find(s.target));
+				more = admin;
+			}
 			if (!steps.length) return tour.end();
 			await tick();
 			if (gone) return;
@@ -212,6 +239,13 @@
 					{last ? 'Done' : 'Next'}
 				</button>
 			</div>
+			{#if last && more.length}
+				<!-- Asked, not assumed: most people who manage an event came to read the answer. -->
+				<div class="mt-3 flex items-center gap-2 border-t border-line pt-3">
+					<p class="mr-auto text-13 text-fg-2">You manage this event.</p>
+					<button class="btn btn-secondary btn-sm" onclick={carryOn}>Tour admin controls</button>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </dialog>

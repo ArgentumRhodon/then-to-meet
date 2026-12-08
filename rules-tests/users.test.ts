@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+	dropEventData,
 	loadEventData,
 	loadRecent,
 	loadSettings,
@@ -32,6 +33,20 @@ describe('a user’s own data', () => {
 		expect(await loadEventData(me.db, uid, '12345678-AbCdE')).toEqual({
 			prefs: { roles: { 2: 'optional' } }
 		});
+	});
+
+	it('drops an event’s setup whole, and only its own', async () => {
+		const me = await client();
+		const other = await client();
+		const uid = me.user!.uid;
+		await saveEventData(me.db, uid, 'aB3dE5gH7jK9mN1pQ3sT', { prefs: { duration: 90, seen: {} } });
+		await saveEventData(me.db, uid, '1-aaa', { prefs: { duration: 30 } });
+		expect(await denied(dropEventData(other.db, uid, 'aB3dE5gH7jK9mN1pQ3sT'))).toBe(true);
+		await dropEventData(me.db, uid, 'aB3dE5gH7jK9mN1pQ3sT');
+		// Dropping what was never saved is fine too.
+		await dropEventData(me.db, uid, 'never-saved');
+		expect(await loadEventData(me.db, uid, 'aB3dE5gH7jK9mN1pQ3sT')).toBeNull();
+		expect(await loadEventData(me.db, uid, '1-aaa')).toEqual({ prefs: { duration: 30 } });
 	});
 
 	it('lists recent events newest first, skipping any taken off the list', async () => {

@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
 	accounts: { ready: Promise.resolve(), user: { uid: 'u1' } as { uid: string } | null },
 	saveEventData: vi.fn(),
 	loadEventData: vi.fn(),
+	dropEventData: vi.fn(),
 	toast: vi.fn(),
 	migrateLegacy: vi.fn()
 }));
@@ -15,6 +16,7 @@ vi.mock('$lib/firebase/client', () => ({ getClientDb: () => 'db' }));
 vi.mock('$lib/events/userStore', () => ({
 	saveEventData: mocks.saveEventData,
 	loadEventData: mocks.loadEventData,
+	dropEventData: mocks.dropEventData,
 	loadSettings: vi.fn(),
 	saveSettings: vi.fn(),
 	loadRecent: vi.fn()
@@ -33,6 +35,7 @@ beforeEach(() => {
 	mocks.accounts.user = { uid: 'u1' };
 	mocks.saveEventData.mockReset().mockResolvedValue(undefined);
 	mocks.loadEventData.mockReset().mockResolvedValue(null);
+	mocks.dropEventData.mockReset().mockResolvedValue(undefined);
 	mocks.toast.mockReset();
 	mocks.migrateLegacy.mockReset().mockResolvedValue(false);
 });
@@ -139,6 +142,49 @@ describe('queueEvent', () => {
 		await settle();
 		expect(mocks.saveEventData).toHaveBeenCalledTimes(2);
 		expect(mocks.toast).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('dropEvent', () => {
+	it('deletes what is saved and forgets what was waiting to be', async () => {
+		userData.queueEvent('d1', { prefs: { duration: 60, seen: {} } });
+		await userData.dropEvent('d1');
+		expect(mocks.dropEventData).toHaveBeenCalledWith('db', 'u1', 'd1');
+		await vi.advanceTimersByTimeAsync(DELAY);
+		await settle();
+		expect(mocks.saveEventData).not.toHaveBeenCalled();
+	});
+
+	it('saves the same value again afterwards, since it is no longer there', async () => {
+		userData.queueEvent('d2', { prefs: { duration: 60 } });
+		await userData.flush();
+		await userData.dropEvent('d2');
+		userData.queueEvent('d2', { prefs: { duration: 60 } });
+		await userData.flush();
+		expect(mocks.saveEventData).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops a write that was already on its way out', async () => {
+		userData.queueEvent('d3', { prefs: { duration: 60 } });
+		// The flush has taken the write off the queue but hasn't sent it yet.
+		const flushing = userData.flush();
+		const dropping = userData.dropEvent('d3');
+		await Promise.all([flushing, dropping]);
+		expect(mocks.saveEventData).not.toHaveBeenCalled();
+		expect(mocks.dropEventData).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves other events alone', async () => {
+		userData.queueEvent('d4', { prefs: { duration: 60 } });
+		await userData.dropEvent('d5');
+		await userData.flush();
+		expect(mocks.saveEventData).toHaveBeenCalledWith('db', 'u1', 'd4', { prefs: { duration: 60 } });
+	});
+
+	it('does nothing when signed out', async () => {
+		mocks.accounts.user = null;
+		await userData.dropEvent('d6');
+		expect(mocks.dropEventData).not.toHaveBeenCalled();
 	});
 });
 

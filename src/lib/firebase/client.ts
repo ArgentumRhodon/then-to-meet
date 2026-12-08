@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
 	CustomProvider,
 	initializeAppCheck,
+	onTokenChanged,
 	ReCaptchaEnterpriseProvider,
 	type AppCheckToken
 } from 'firebase/app-check';
@@ -64,10 +65,27 @@ const startAppCheck = (made: FirebaseApp): void => {
 		if (dev && settings.debug) {
 			(self as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 		}
-		initializeAppCheck(made, {
+		const appCheck = initializeAppCheck(made, {
 			provider: new ReCaptchaEnterpriseProvider(settings.siteKey),
 			isTokenAutoRefreshEnabled: true
 		});
+		// The SDK keeps quiet when it can't get a token (a domain missing from the reCAPTCHA key's
+		// list, a refused exchange) and sends requests without one. Say so once, with the SDK's
+		// error, so the cause can be found.
+		let warned = false;
+		onTokenChanged(
+			appCheck,
+			() => {},
+			(e) => {
+				if (warned) return;
+				warned = true;
+				console.warn(
+					`App Check could not get a token on ${location.hostname}, so requests go out without one. ` +
+						'If the error below is a reCAPTCHA error, check that this domain is on the key’s list.',
+					e
+				);
+			}
+		);
 	} catch (e) {
 		console.warn('App Check could not start', e);
 	}

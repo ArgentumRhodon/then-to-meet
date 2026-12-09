@@ -1,6 +1,5 @@
 <script lang="ts">
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
-	import Paintbrush from '@lucide/svelte/icons/paintbrush';
 	import X from '@lucide/svelte/icons/x';
 	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -93,7 +92,8 @@
 			: null
 	);
 
-	/** While marking, the heat is everyone else's: your marks are drawn over it, not counted in it. */
+	/** Everyone else's counts while marking, for the screen reader's readout. The grid shows none of
+	 *  it: no heat while editing, only your marks, so they're all that stands out. */
 	const othersHeat = $derived.by(() => {
 		const attendance = app.attendance;
 		if (!editing || !attendance) return null;
@@ -108,7 +108,7 @@
 	const mine = (slot: number) => respond.times.has(event.slots[slot].time);
 
 	const heat = (slot: number): string => {
-		if (othersHeat) return heatColor(othersHeat.counts[slot], othersHeat.total);
+		if (editing) return 'var(--heat-0)';
 		if (app.pinnedPerson !== null)
 			return free[slot].has(app.pinnedPerson) ? mix(80) : 'var(--heat-0)';
 		return heatColor(app.attendance!.counts[slot], app.attendance!.total);
@@ -122,7 +122,7 @@
 	);
 
 	const legendSteps = $derived.by(() => {
-		const steps = Math.min(othersHeat?.total ?? app.attendance?.total ?? 0, 6);
+		const steps = Math.min(app.attendance?.total ?? 0, 6);
 		return Array.from({ length: steps + 1 }, (_, i) => heatColor(i, steps));
 	});
 
@@ -221,10 +221,9 @@
 
 	// Marking times, while editing: a press marks or clears (whichever the first cell wasn't), and a
 	// drag does the same to the rectangle between where it started and where it is, across days.
-	// A finger taps single times unless Drag to paint is on, so it can still scroll the grid.
+	// A finger paints the same way: the whole day fits on screen while marking, so the grid has
+	// nothing to scroll, and the page still scrolls from the time labels, day names and bars.
 	let paint: { anchor: number; add: boolean; base: ReadonlySet<number> } | null = null;
-	let tap: { id: number; slot: number; x: number; y: number } | null = null;
-	const TAP_SLOP = 8;
 
 	const slotAtPoint = (x: number, y: number): number | null => {
 		const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-slot]');
@@ -258,10 +257,6 @@
 		if (e.button !== 0) return;
 		const slot = slotAtPoint(e.clientX, e.clientY);
 		if (slot === null) return;
-		if (e.pointerType === 'touch' && !respond.painting) {
-			tap = { id: e.pointerId, slot, x: e.clientX, y: e.clientY };
-			return;
-		}
 		e.preventDefault();
 		hideTip();
 		paint = { anchor: slot, add: !mine(slot), base: respond.times };
@@ -270,22 +265,12 @@
 	};
 
 	const onpointermove = (e: PointerEvent) => {
-		if (!editing) return;
-		if (tap?.id === e.pointerId) {
-			if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tap = null;
-			return;
-		}
-		if (!paint) return;
+		if (!editing || !paint) return;
 		const slot = slotAtPoint(e.clientX, e.clientY);
 		if (slot !== null) paintTo(slot);
 	};
 
-	const onpointerup = (e: PointerEvent) => {
-		if (tap?.id === e.pointerId) {
-			const { slot } = tap;
-			tap = null;
-			if (slotAtPoint(e.clientX, e.clientY) === slot) toggle(slot);
-		}
+	const onpointerup = () => {
 		paint = null;
 	};
 
@@ -353,8 +338,9 @@
 		const el = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]');
 		if (!el) return;
 		if (e.pointerType === 'mouse' && !editing) dragTo(Number(el.dataset.slot));
-		// Not mid-stroke: the tooltip would trail the pointer over the cells being marked.
-		if (!paint) showTip(Number(el.dataset.slot), el);
+		// Not mid-stroke, nor under a finger that's marking: the tooltip would trail it over the cells
+		// being marked.
+		if (!paint && !(editing && e.pointerType === 'touch')) showTip(Number(el.dataset.slot), el);
 		// Take focus on hover so the arrow keys work right away, unless someone is mid-typing.
 		if (
 			e.pointerType === 'mouse' &&
@@ -679,7 +665,7 @@
 			class="heatmap relative grid"
 			class:dimmed={held.length > 0}
 			class:pointer-focused={pointerFocused}
-			class:painting={editing && respond.painting}
+			class:painting={editing}
 			style:--row="{rowHeight}px"
 			style:--quarter="{quarterHeight}px"
 			style:grid-template-columns="3.25rem repeat({grid.days.length}, minmax(2.75rem, 1fr))"
@@ -694,10 +680,7 @@
 			{onpointerover}
 			{onpointermove}
 			{onpointerup}
-			onpointercancel={() => {
-				tap = null;
-				paint = null;
-			}}
+			onpointercancel={onpointerup}
 			{onpointerleave}
 			{onkeydown}
 			{onkeyup}
@@ -846,7 +829,7 @@
 <p class="sr-only" role="status">{spotlit ? `Showing only ${spotlit.name}’s times` : ''}</p>
 <p id="heatmap-live" class="sr-only" aria-live="polite">{liveLabel}</p>
 
-{#if tipRect && hovered !== null}
+{#if tipRect && hovered !== null && !editing}
 	<div
 		class="popover pointer-events-none fixed z-40"
 		style={tipStyle}
@@ -861,19 +844,6 @@
 {#snippet editBar()}
 	<!-- What the colors mean now, the tools for marking, and the way out: saved or not. -->
 	<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-		{#if othersHeat?.total}
-			<span class="flex items-center gap-2">
-				<span class="text-fg-3">Others</span>
-				<span>0</span>
-				<span class="flex gap-0.5" aria-hidden="true">
-					{#each legendSteps as color, i (i)}
-						<span class="h-3 w-3 rounded-sm first:rounded-l last:rounded-r" style:background={color}
-						></span>
-					{/each}
-				</span>
-				<span class="tabular">{othersHeat.total}</span>
-			</span>
-		{/if}
 		<span class="flex items-center gap-2">
 			<span class="mine-swatch h-3 w-5 rounded-sm" aria-hidden="true"></span>
 			<span class="text-fg tabular">
@@ -897,16 +867,6 @@
 				aria-disabled={respond.times.size === 0}
 			>
 				Clear
-			</button>
-			<!-- Only with a touch screen; a mouse always paints. -->
-			<button
-				type="button"
-				class="touch-only btn btn-secondary btn-sm aria-pressed:border-accent aria-pressed:bg-accent-soft"
-				aria-pressed={respond.painting}
-				onclick={() => (respond.painting = !respond.painting)}
-			>
-				<Paintbrush class="size-3.5" aria-hidden="true" />
-				Drag to paint
 			</button>
 		</span>
 		<span class="ml-auto flex items-center gap-2">
@@ -1035,23 +995,17 @@
 		right: -4px;
 		box-shadow: 6px 0 8px -6px light-dark(rgb(20 20 19 / 0.25), rgb(0 0 0 / 0.7));
 	}
-	/* Your marks, while editing: solid ink (white on the dark theme, near-black on the light one),
-	   with no heat under them. Stripes over the heat were tried first and lost contrast on the
-	   paler greens, so the heat shows only where you haven't marked. */
+	/* Your marks, while editing: solid ink (white on the dark theme, near-black on the light one)
+	   on a grid with no heat at all, so nothing else competes with them. */
 	.cell.mine,
 	.mine-swatch {
 		background: var(--fg);
 	}
+	/* While marking, a finger on a time paints rather than scrolls, and a long press doesn't open
+	   the phone's callout. */
 	.heatmap.painting .cell {
 		touch-action: none;
-	}
-	.touch-only {
-		display: none;
-	}
-	@media (any-pointer: coarse) {
-		.touch-only {
-			display: inline-flex;
-		}
+		-webkit-touch-callout: none;
 	}
 	.block-outline {
 		pointer-events: none;

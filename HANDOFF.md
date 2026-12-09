@@ -322,22 +322,23 @@ elsewhere in this file, read the new places below.
 
 - **Add your times / Edit times** (`RespondCard`) calls `respond.start(name)`. The card turns into
   the form (name, password, Remove me), and the heatmap goes into editing: its bar shows everyone
-  else's scale, the count marked, Select all / Clear, Drag to paint (touch only), Cancel and
-  Save times. On phones the heatmap is hidden normally and shows while editing.
+  else's scale, the count marked, Select all / Clear, Cancel and Save times. On phones the heatmap is hidden normally and shows while editing.
 - **The draft is `app.draft`** (`{ name, times }`, times as slot start seconds). `app.shown` is
   the event with it applied (`events/draft.ts` `applyDraft`: the name picks the person, as saving
   does; a new name gets the next free id; a blank one is listed as "Someone new"). Best times,
   attendance, roles' group membership, the tooltip and the best-time cards read `app.shown`;
   the people list, saving, sharing and the home page's overview read `app.event` (the overview
   is null while a draft is open, so unsaved marks never reach it).
-- **Drawing**: the heat while editing is everyone else's (the draft person is subtracted), and
-  your marks are solid ink with no heat under them (the user turned down stripes over the heat:
-  they lost contrast on the paler greens). Rows shrink to fit the room the grid has
+- **Drawing**: no green at all while editing, as the user asked: unmarked times are the empty
+  colour, your marks are solid ink, and there's no tooltip. (Stripes over the heat came first and
+  lost contrast; then solid marks over the heat, which still showed green.) Best times in the
+  sidebar still update as you mark. Rows shrink to fit the room the grid has
   (`quarterHeight` in `Heatmap.svelte`, down to 4px a row, 6px on touch). On narrow screens the
   scroller's height is set from the full-size grid, capped at 75dvh, so it doesn't follow the rows.
-- **Input**: a press marks or clears (the opposite of the first cell) the rectangle dragged over;
-  a finger taps single times unless Drag to paint is on; Space/Enter toggles the keyboard's cell
-  and Shift+arrow carries its mark. Picking times is off while editing.
+- **Input**: a press marks or clears (the opposite of the first cell) the rectangle dragged over,
+  by finger too: the grid fits on screen while marking, so there's no Drag to paint switch any
+  more (a drag scrolling the page instead read as broken); the page scrolls from the time labels,
+  day names and bars. Space/Enter toggles the keyboard's cell and Shift+arrow carries its mark. Picking times is off while editing.
 - Editing stops (unsaved) when the event's id changes; a live update to the same event keeps it.
 
 ## Leaving an event (2026-12-06, rules changed: redeploy)

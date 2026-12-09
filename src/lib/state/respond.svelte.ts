@@ -23,8 +23,6 @@ class Respond {
 	confirming = $state(false);
 	/** The name the edit started on, when it came from matching the account's name to the roster. */
 	guessedName = $state<string | null>(null);
-	/** Touch painting is opt-in: without it, a finger scrolls the grid and taps single times. */
-	painting = $state(false);
 	/** Whether times were marked by hand, which typing a known name then won't replace. */
 	#dirty = false;
 	#prefilledFor: number | null = null;
@@ -87,7 +85,6 @@ class Respond {
 		this.error = this.passwordError = null;
 		this.confirming = false;
 		this.busy = false;
-		this.painting = false;
 	}
 
 	setName(name: string) {

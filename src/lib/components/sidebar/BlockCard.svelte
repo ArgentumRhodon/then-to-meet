@@ -19,7 +19,8 @@
 
 	let { block }: { block: TimeBlock } = $props();
 
-	const event = $derived(app.event!);
+	// With any unsaved marks applied, as the results it shows were found on.
+	const event = $derived(app.shown!);
 	const zone = $derived(app.grid!.zone);
 	const pinned = $derived(app.pinnedBlock?.id === block.id);
 	const names = $derived(new Map(event.people.map((p) => [p.id, p.name])));

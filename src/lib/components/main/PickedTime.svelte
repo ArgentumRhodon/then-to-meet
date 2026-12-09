@@ -26,7 +26,8 @@
 	 */
 	const blocks = $derived(app.selectedBlocks);
 	const several = $derived(blocks.length > 1);
-	const event = $derived(app.event!);
+	// With any unsaved marks applied, as the results it shows were found on.
+	const event = $derived(app.shown!);
 	const zone = $derived(app.grid!.zone);
 	const names = $derived(new Map(event.people.map((p) => [p.id, p.name])));
 	const nameOf = (id: number) =>

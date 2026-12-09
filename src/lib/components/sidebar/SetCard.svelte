@@ -19,7 +19,8 @@
 	/** Two or three meetings a week, like BlockCard is for one. */
 	let { set }: { set: MeetingSet } = $props();
 
-	const event = $derived(app.event!);
+	// With any unsaved marks applied, as the results it shows were found on.
+	const event = $derived(app.shown!);
 	const zone = $derived(app.grid!.zone);
 	const pinned = $derived(app.pinnedSet?.id === set.id);
 	const length = $derived(app.duration * 60);

@@ -36,7 +36,7 @@ export const STEPS: readonly TourStep[] = [
 	{
 		target: 'respond',
 		title: 'Add your times',
-		body: 'Mark when you’re free, or change it later. No account needed.',
+		body: 'Mark when you’re free right on the heatmap, or change it later. No account needed.',
 		side: 'right'
 	},
 	{

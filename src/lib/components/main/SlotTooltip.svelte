@@ -7,7 +7,8 @@
 
 	let { slot }: { slot: number } = $props();
 
-	const event = $derived(app.event!);
+	// With any unsaved marks applied, as the results it shows were found on.
+	const event = $derived(app.shown!);
 	const zone = $derived(app.grid!.zone);
 	const start = $derived(event.slots[slot].time);
 	const free = $derived(new Set(event.slots[slot].available));

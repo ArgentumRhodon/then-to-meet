@@ -32,7 +32,7 @@
 	 * Nobody has responded. That's a state of its own, not "everyone is skipped": there's no one to
 	 * mark required or optional, and no meeting length that would turn up a time.
 	 */
-	const empty = $derived(!app.event?.people.length);
+	const empty = $derived(!app.shown?.people.length);
 	const phrase = $derived(PER_WEEK.find((p) => p.value === app.perWeek)!.phrase);
 
 	type Result = TimeBlock | MeetingSet;
@@ -57,7 +57,7 @@
 	});
 	const total = $derived(shown.reduce((n, g) => n + g.items.length, 0));
 
-	const names = $derived(new Map((app.event?.people ?? []).map((p) => [p.id, p.name])));
+	const names = $derived(new Map((app.shown?.people ?? []).map((p) => [p.id, p.name])));
 	/** With no one required, a near miss is one optional person short; skipping them fixes it. */
 	const unblock = $derived(
 		results?.requiredCount
@@ -78,7 +78,7 @@
 		if (!required) return 'No one is required. Mark who has to be there as required.';
 		if (required === results.considered) return 'Try marking someone as optional.';
 		if (required > 1) return 'Try marking someone else as optional.';
-		const only = app.event?.people.find((p) => app.effectiveRoleOf(p.id) === 'required');
+		const only = app.shown?.people.find((p) => app.effectiveRoleOf(p.id) === 'required');
 		return `Nothing fits ${only?.name ?? 'the one required person'} either.`;
 	});
 	const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;

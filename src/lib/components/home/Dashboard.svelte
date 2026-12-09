@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import Download from '@lucide/svelte/icons/download';
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { DateTime } from 'luxon';
@@ -18,6 +19,8 @@
 	const SHOWN = 6;
 
 	let showAll = $state(false);
+	/** Whether the field for a When2Meet link is open. */
+	let importing = $state(false);
 	/** One moment for every card, so they agree on what has passed. */
 	const now = Date.now() / 1000;
 
@@ -63,7 +66,7 @@
 		(
 			left?.[index] ??
 			left?.[index - 1] ??
-			document.querySelector<HTMLElement>('input[inputmode="url"]')
+			document.querySelector<HTMLElement>('main a[href="/new"]')
 		)?.focus();
 	};
 
@@ -85,26 +88,40 @@
 			</p>
 		</div>
 		{#if accounts.enabled}
-			<!-- The page's one filled action, as on the start page; importing a poll is outlined. -->
-			<a class="btn btn-primary" href="/new">
-				<Plus class="size-4 pointer-coarse:size-5" aria-hidden="true" />
-				New event
-			</a>
-		{/if}
-	</div>
-
-	<div class="mt-6 max-w-xl">
-		<LinkInput quiet label="Import a When2Meet poll" onsubmit={openEvent} />
-		{#if app.error}
-			<div
-				class="mt-3 flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
-				role="alert"
-			>
-				<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-				<span>{app.error}</span>
+			<!-- As on the start page: creating an event is the one filled action, importing a poll the
+			     outlined other way in, whose field opens under the heading on demand. -->
+			<div class="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+				<button
+					class="btn btn-secondary h-11 px-4 text-15"
+					aria-expanded={importing}
+					aria-controls="import-poll"
+					onclick={() => (importing = !importing)}
+				>
+					<Download class="size-4 text-fg-2" aria-hidden="true" />
+					Import a poll
+				</button>
+				<a class="btn btn-primary h-11 px-5 text-15" href="/new">
+					<Plus class="size-4 pointer-coarse:size-5" aria-hidden="true" />
+					Create an event
+				</a>
 			</div>
 		{/if}
 	</div>
+
+	{#if importing}
+		<div id="import-poll" class="import mt-5 max-w-xl sm:ml-auto">
+			<LinkInput quiet autofocus label="Paste a When2Meet link" onsubmit={openEvent} />
+		</div>
+	{/if}
+	{#if app.error}
+		<div
+			class="mt-4 flex max-w-xl items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
+			role="alert"
+		>
+			<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<span>{app.error}</span>
+		</div>
+	{/if}
 
 	<section class="mt-8" aria-labelledby="recent-heading" aria-busy={pending}>
 		<h2 id="recent-heading" class="sr-only">Recent events</h2>
@@ -198,3 +215,17 @@
 		</section>
 	{/if}
 </main>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.import {
+			animation: open 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		}
+	}
+	@keyframes open {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+</style>

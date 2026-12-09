@@ -1,8 +1,9 @@
 <script lang="ts">
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import { onMount } from 'svelte';
-	import { formatMinuteOfDay, formatZone } from '$lib/analysis/format';
+	import { formatZone } from '$lib/analysis/format';
 	import DatePicker from '$lib/components/new/DatePicker.svelte';
+	import HourRange from '$lib/components/new/HourRange.svelte';
 	import WeekdayPicker from '$lib/components/new/WeekdayPicker.svelte';
 	import { InvalidInput, parseNewEvent } from '$lib/events/model';
 	import { buildSlots } from '$lib/events/slots';
@@ -30,8 +31,6 @@
 
 	// The visitor's own timezone, which a server render can't know.
 	onMount(() => (zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
-
-	const hourLabel = (hour: number) => (hour % 24 === 0 ? 'Midnight' : formatMinuteOfDay(hour * 60));
 
 	/** The slots these choices make, or what's wrong with them (shown as a hint, not an error). */
 	const plan = $derived.by(() => {
@@ -195,23 +194,12 @@
 
 					<fieldset class="mt-3 min-w-0 {kind === 'dates' ? 'sm:mt-0' : ''}">
 						<legend class="field-label mb-1.5">Times</legend>
-						<div class="grid gap-4 {kind === 'weekly' ? 'sm:grid-cols-3' : ''}">
-							<div>
-								<label for="start-hour" class="mb-1 block text-xs text-fg-2">Earliest start</label>
-								<select id="start-hour" class="input" bind:value={startHour}>
-									{#each Array.from({ length: 24 }, (_, h) => h) as hour (hour)}
-										<option value={hour}>{hourLabel(hour)}</option>
-									{/each}
-								</select>
-							</div>
-							<div>
-								<label for="end-hour" class="mb-1 block text-xs text-fg-2">Latest end</label>
-								<select id="end-hour" class="input" bind:value={endHour}>
-									{#each Array.from({ length: 24 }, (_, h) => h + 1) as hour (hour)}
-										<option value={hour}>{hourLabel(hour)}</option>
-									{/each}
-								</select>
-							</div>
+						<div
+							class="grid gap-4 {kind === 'weekly'
+								? 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:gap-x-6'
+								: ''}"
+						>
+							<HourRange bind:start={startHour} bind:end={endHour} />
 							<div>
 								<label for="slot-length" class="mb-1 block text-xs text-fg-2">Slot length</label>
 								<select id="slot-length" class="input" bind:value={slotSeconds}>

@@ -21,6 +21,7 @@ import { clampDuration, DEFAULT_DURATION } from '$lib/analysis/duration';
 import { buildGrid } from '$lib/analysis/grid';
 import { findMeetingSets, type MeetingSet, type MeetingsPerWeek } from '$lib/analysis/meetingSets';
 import { buildOverview } from '$lib/analysis/overview';
+import { applyDraft, type Draft } from '$lib/events/draft';
 import { sameRoles, withGroup } from '$lib/analysis/roles';
 import { MAX_GROUPS } from '$lib/events/groups';
 import { isNativeEventId } from '$lib/events/id';
@@ -113,6 +114,19 @@ class AppState {
 	onlySelected = $state(false);
 	/** Who responded or changed their times since the last visit. */
 	changes = $state.raw<Changes>(NO_CHANGES);
+	/**
+	 * Times being marked on the heatmap and not saved yet (see `respond`), or null when nobody is
+	 * marking. While there is one, the analysis runs on the event as it would be with it saved.
+	 */
+	draft = $state.raw<Draft | null>(null);
+	#drafted = $derived(this.event && this.draft ? applyDraft(this.event, this.draft) : null);
+	/**
+	 * The event the heatmap and best times show: the event itself, or with the draft applied.
+	 * What's saved, listed and shared goes by `event`.
+	 */
+	shown = $derived(this.#drafted?.event ?? this.event);
+	/** Who the draft is for: someone already in the event, or someone new. */
+	draftPerson = $derived(this.#drafted ? this.#drafted.personId : null);
 	#seen: Snapshot | undefined;
 
 	group = $derived(groups.get(this.groupId));
@@ -127,24 +141,24 @@ class AppState {
 	/** The roles being viewed and changed: the selected group's, or everyone's. */
 	activeRoles = $derived(this.group ? (this.group.roles ?? {}) : this.roles);
 	/** Roles with the selected group applied, before any narrowing to the checked people. */
-	#groupRoles = $derived(withGroup(this.activeRoles, this.group, this.event?.people ?? []));
+	#groupRoles = $derived(withGroup(this.activeRoles, this.group, this.shown?.people ?? []));
 	/** The roles the heatmap and best times actually use. */
 	effectiveRoles = $derived(
 		this.onlySelected
-			? withGroup(this.#groupRoles, { members: [...this.selected] }, this.event?.people ?? [])
+			? withGroup(this.#groupRoles, { members: [...this.selected] }, this.shown?.people ?? [])
 			: this.#groupRoles
 	);
 	grid = $derived(this.event ? buildGrid(this.event, this.zone) : null);
 	best = $derived(
-		this.event && this.grid
-			? findBestTimes(this.event, this.grid, this.effectiveRoles, this.duration)
+		this.shown && this.grid
+			? findBestTimes(this.shown, this.grid, this.effectiveRoles, this.duration)
 			: null
 	);
 	/** Sets of meetings for two or three times a week, or null when meeting once. */
 	meetingSets = $derived(
-		this.event && this.grid && this.perWeek > 1
+		this.shown && this.grid && this.perWeek > 1
 			? findMeetingSets(
-					this.event,
+					this.shown,
 					this.grid,
 					this.effectiveRoles,
 					this.duration,
@@ -152,14 +166,15 @@ class AppState {
 				)
 			: null
 	);
-	attendance = $derived(this.event ? slotAttendance(this.event, this.effectiveRoles) : null);
+	attendance = $derived(this.shown ? slotAttendance(this.shown, this.effectiveRoles) : null);
 	/**
 	 * What the home page shows about this event, from its setup as it stands. None while the view
-	 * is narrowed to the checked people, which is only a quick look.
+	 * is narrowed to the checked people, which is only a quick look, or while times are being
+	 * marked and not saved.
 	 */
 	overview = $derived.by(() => {
 		const { event, grid, best, attendance } = this;
-		if (!event || !grid || !best || !attendance || this.onlySelected) return null;
+		if (!event || !grid || !best || !attendance || this.onlySelected || this.draft) return null;
 		return buildOverview({
 			event,
 			grid,
@@ -175,7 +190,7 @@ class AppState {
 	});
 	/** Who can make each picked time, recomputed as roles change. */
 	selectedBlocks = $derived.by(() => {
-		const { event, grid } = this;
+		const { shown: event, grid } = this;
 		if (!event || !grid) return [];
 		return this.selection.flatMap((range) => {
 			const span = slotSpan(event, grid, range.start, range.end);
@@ -525,6 +540,7 @@ class AppState {
 		this.#stopWatching();
 		this.#own.clear();
 		this.event = null;
+		this.draft = null;
 		this.status = 'idle';
 		this.error = null;
 		this.groupId = null;

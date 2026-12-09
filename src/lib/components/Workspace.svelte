@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { closeEvent } from '$lib/navigation';
 	import { app } from '$lib/state/app.svelte';
+	import { respond } from '$lib/state/respond.svelte';
 	import { tour } from '$lib/state/tour.svelte';
 	import { isTyping } from '$lib/ui/keys';
 	import { layout } from '$lib/ui/layout.svelte';
@@ -15,6 +16,14 @@
 	import RespondCard from './sidebar/RespondCard.svelte';
 	import Tour from './tour/Tour.svelte';
 	import TourOffer from './tour/TourOffer.svelte';
+
+	// Unsaved marks belong to the event they were made on. The id, not the event: a live update
+	// replaces the event, and mustn't throw away what's being marked.
+	const eventId = $derived(app.event?.id);
+	$effect(() => {
+		void eventId;
+		untrack(() => respond.stop());
+	});
 
 	// A tour started from the start page waits for its event (the demo) to be on screen.
 	$effect(() => {
@@ -112,8 +121,9 @@
 		tabindex="-1"
 		aria-label="Results"
 	>
-		<!-- Too narrow for the grid to read well: best times covers it instead. -->
-		{#if layout.showHeatmap}
+		<!-- Too narrow for the grid to read well: best times covers it instead. Marking your times
+		     is done on it, though, so it's there for that at any width. -->
+		{#if layout.showHeatmap || respond.active}
 			<section
 				class="min-h-0 lg:flex lg:h-full lg:flex-col"
 				aria-label="Availability heatmap"
@@ -125,7 +135,7 @@
 
 		{#if !layout.resultsInSide}
 			<div
-				class="bg-panel xl:min-h-0 xl:overflow-y-auto {layout.showHeatmap
+				class="bg-panel xl:min-h-0 xl:overflow-y-auto {layout.showHeatmap || respond.active
 					? 'border-t border-line xl:border-t-0 xl:border-l'
 					: ''}"
 			>

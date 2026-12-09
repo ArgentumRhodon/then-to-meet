@@ -116,8 +116,11 @@ src/lib/state/           accounts.svelte.ts  Auth state + wrappers (created in t
 src/lib/analysis/overview.ts    buildOverview: what a dashboard card shows, from the event as set up
 src/lib/server/events/load.ts   loadEvent(): dispatches to When2Meet or reads Firestore as a
                                 signed-out visitor (for link previews), with a 10s deadline
-src/lib/components/main/        RespondDialog (name, password, times ONLY), AvailabilityPicker,
-                                EventHeader, ManageMenu (owner-only: delete event), PasswordDialog
+src/lib/components/main/        Heatmap (also where times are marked; see "Marking times on the
+                                heatmap"), EventHeader, ManageMenu (owner-only: delete event),
+                                PasswordDialog
+src/lib/state/respond.svelte.ts the edit in progress: name, password, save, remove (RespondCard
+                                is its form)
 src/lib/components/sidebar/SelectionManage.svelte  the "Manage" section of the selection card:
                                 Remove… (owner) and Password… (one locked person)
 src/lib/ui/ConfirmDialog.svelte generic confirm for destructive actions
@@ -310,6 +313,32 @@ only). Which group someone is viewing is still theirs (`prefs.group`).
   changed, or there's no such group) is still a label (`sharedGroup`). See `app.load`.
 - `app.newGroup` refuses a 51st group with a toast. The group editor says everyone with the link
   sees the groups.
+
+## Marking times on the heatmap (2026-12-09, no rules change)
+
+The user asked whether the heatmap should just be the way times are entered, and said to build
+it. The edit-times dialog (`RespondDialog`, `AvailabilityPicker`) is gone. Where it's described
+elsewhere in this file, read the new places below.
+
+- **Add your times / Edit times** (`RespondCard`) calls `respond.start(name)`. The card turns into
+  the form (name, password, Remove me), and the heatmap goes into editing: its bar shows everyone
+  else's scale, the count marked, Select all / Clear, Drag to paint (touch only), Cancel and
+  Save times. On phones the heatmap is hidden normally and shows while editing.
+- **The draft is `app.draft`** (`{ name, times }`, times as slot start seconds). `app.shown` is
+  the event with it applied (`events/draft.ts` `applyDraft`: the name picks the person, as saving
+  does; a new name gets the next free id; a blank one is listed as "Someone new"). Best times,
+  attendance, roles' group membership, the tooltip and the best-time cards read `app.shown`;
+  the people list, saving, sharing and the home page's overview read `app.event` (the overview
+  is null while a draft is open, so unsaved marks never reach it).
+- **Drawing**: the heat while editing is everyone else's (the draft person is subtracted), and
+  your marks are solid ink with no heat under them (the user turned down stripes over the heat:
+  they lost contrast on the paler greens). Rows shrink to fit the room the grid has
+  (`quarterHeight` in `Heatmap.svelte`, down to 4px a row, 6px on touch). On narrow screens the
+  scroller's height is set from the full-size grid, capped at 75dvh, so it doesn't follow the rows.
+- **Input**: a press marks or clears (the opposite of the first cell) the rectangle dragged over;
+  a finger taps single times unless Drag to paint is on; Space/Enter toggles the keyboard's cell
+  and Shift+arrow carries its mark. Picking times is off while editing.
+- Editing stops (unsaved) when the event's id changes; a live update to the same event keeps it.
 
 ## Leaving an event (2026-12-06, rules changed: redeploy)
 

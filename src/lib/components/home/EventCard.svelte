@@ -114,7 +114,9 @@
 	</div>
 
 	{#if overview}
-		<div class="mt-3 {ended ? 'opacity-60' : ''}">
+		<!-- Clicks pass through to the card's link: the faded heatmap of an ended event is drawn
+		     above it, and would otherwise swallow them. -->
+		<div class="pointer-events-none mt-3 {ended ? 'opacity-60' : ''}">
 			<MiniHeatmap heat={overview.heat} label="When people are free, {days}" />
 		</div>
 		<div class="mt-3 flex items-start gap-2.5">

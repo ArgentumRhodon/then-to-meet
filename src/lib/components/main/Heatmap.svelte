@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import Paintbrush from '@lucide/svelte/icons/paintbrush';
 	import X from '@lucide/svelte/icons/x';
 	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -7,17 +9,22 @@
 	import { formatDay, formatList, formatMinuteOfDay, formatTimeRange } from '$lib/analysis/format';
 	import type { MeetingSet } from '$lib/analysis/meetingSets';
 	import { app, withRange } from '$lib/state/app.svelte';
+	import { respond } from '$lib/state/respond.svelte';
 	import type { TimeRange } from '$lib/types';
 	import Avatar from '$lib/ui/Avatar.svelte';
 	import { heatColor, heatMix as mix } from '$lib/ui/heat';
 	import { isTyping } from '$lib/ui/keys';
+	import { layout as page } from '$lib/ui/layout.svelte';
 	import NoResponses from './NoResponses.svelte';
 	import PickedTime from './PickedTime.svelte';
 	import SlotTooltip from './SlotTooltip.svelte';
 
 	let { class: className = '' }: { class?: string } = $props();
 
-	const event = $derived(app.event!);
+	/** With unsaved marks applied, so the tooltip and counts answer them as they're made. */
+	const event = $derived(app.shown!);
+	/** Whether the grid is for marking someone's times rather than reading everyone's. */
+	const editing = $derived(respond.active);
 	const grid = $derived(app.grid!);
 	const free = $derived(event.slots.map((slot) => new Set(slot.available)));
 	const spotlit = $derived(event.people.find((p) => p.id === app.pinnedPerson) ?? null);
@@ -54,26 +61,68 @@
 	// smallest comfortable target; the page scrolls instead.
 	const coarse = new MediaQuery('(pointer: coarse)');
 	const quarters = $derived(event.slotSeconds / 900);
-	const quarterHeight = $derived.by(() => {
+	/** Height of the sticky day header, so scrolling a slot into view stops below it. */
+	let headerHeight = $state(0);
+	const naturalQuarter = $derived.by(() => {
 		const shown = grid.rows.length * quarters;
 		return Math.max(shown > 64 ? 14 : shown > 40 ? 16 : 20, coarse.current ? 24 : 0);
 	});
+	/**
+	 * While marking, every row stays in view: rows shrink to the room the grid has, down to a few
+	 * pixels (fingers paint runs with a drag, so even short rows work), before it scrolls. The
+	 * room is the scroller's own height, which on wide screens is the column's and on narrow ones
+	 * is set below from the full-size grid, never from the rows, so it doesn't chase itself.
+	 */
+	let scrollerHeight = $state(0);
+	let rem = $state(16);
+	const gaps = $derived(grid.rows.filter((row) => row.gapBefore).length);
+	/** Everything in the scroller that isn't rows: the day names, the gap spacers, the padding. */
+	const chrome = $derived(headerHeight + gaps * 0.75 * rem + 1.5 * rem);
+	const quarterHeight = $derived.by(() => {
+		if (!editing || !scrollerHeight) return naturalQuarter;
+		const room = (scrollerHeight - chrome) / (grid.rows.length * quarters);
+		const floor = (coarse.current ? 6 : 4) / quarters;
+		return Math.max(floor, Math.min(naturalQuarter, Math.floor(room * 4) / 4));
+	});
 	const rowHeight = $derived(quarterHeight * quarters);
+	/** Narrow screens, where the page scrolls rather than the grid's column: the full-size grid, up
+	 *  to most of the screen. */
+	const editBox = $derived(
+		editing && !page.sideColumn
+			? `min(${Math.ceil(grid.rows.length * naturalQuarter * quarters + chrome)}px, 75dvh)`
+			: null
+	);
+
+	/** While marking, the heat is everyone else's: your marks are drawn over it, not counted in it. */
+	const othersHeat = $derived.by(() => {
+		const attendance = app.attendance;
+		if (!editing || !attendance) return null;
+		const me = app.draftPerson;
+		const counted =
+			me !== null && app.effectiveRoleOf(me) !== 'skip' && event.people.some((p) => p.id === me);
+		return {
+			total: attendance.total - (counted ? 1 : 0),
+			counts: attendance.counts.map((n, slot) => n - (counted && free[slot].has(me!) ? 1 : 0))
+		};
+	});
+	const mine = (slot: number) => respond.times.has(event.slots[slot].time);
 
 	const heat = (slot: number): string => {
+		if (othersHeat) return heatColor(othersHeat.counts[slot], othersHeat.total);
 		if (app.pinnedPerson !== null)
 			return free[slot].has(app.pinnedPerson) ? mix(80) : 'var(--heat-0)';
 		return heatColor(app.attendance!.counts[slot], app.attendance!.total);
 	};
 
 	/** Every required person is free but an optional one isn't: striped, so it stands apart. */
-	const isPartial = (slot: number) => app.pinnedPerson === null && !!app.attendance?.partial[slot];
+	const isPartial = (slot: number) =>
+		!editing && app.pinnedPerson === null && !!app.attendance?.partial[slot];
 	const anyPartial = $derived(
-		app.pinnedPerson === null && !!app.attendance?.partial.some((partial) => partial)
+		!editing && app.pinnedPerson === null && !!app.attendance?.partial.some((partial) => partial)
 	);
 
 	const legendSteps = $derived.by(() => {
-		const steps = Math.min(app.attendance?.total ?? 0, 6);
+		const steps = Math.min(othersHeat?.total ?? app.attendance?.total ?? 0, 6);
 		return Array.from({ length: steps + 1 }, (_, i) => heatColor(i, steps));
 	});
 
@@ -170,6 +219,76 @@
 		app.pick(start, start + app.duration * 60, { add });
 	};
 
+	// Marking times, while editing: a press marks or clears (whichever the first cell wasn't), and a
+	// drag does the same to the rectangle between where it started and where it is, across days.
+	// A finger taps single times unless Drag to paint is on, so it can still scroll the grid.
+	let paint: { anchor: number; add: boolean; base: ReadonlySet<number> } | null = null;
+	let tap: { id: number; slot: number; x: number; y: number } | null = null;
+	const TAP_SLOP = 8;
+
+	const slotAtPoint = (x: number, y: number): number | null => {
+		const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-slot]');
+		return el && gridEl.contains(el) ? Number(el.dataset.slot) : null;
+	};
+
+	const paintTo = (slot: number) => {
+		if (!paint) return;
+		const a = position[paint.anchor];
+		const b = position[slot];
+		const next = new Set(paint.base);
+		for (let d = Math.min(a.day, b.day); d <= Math.max(a.day, b.day); d++) {
+			for (let r = Math.min(a.row, b.row); r <= Math.max(a.row, b.row); r++) {
+				const inside = grid.days[d].slotByMinute.get(grid.rows[r].minute);
+				if (inside === undefined) continue;
+				if (paint.add) next.add(event.slots[inside].time);
+				else next.delete(event.slots[inside].time);
+			}
+		}
+		respond.setTimes(next);
+	};
+
+	const toggle = (slot: number, on = !mine(slot)) => {
+		const next = new Set(respond.times);
+		if (on) next.add(event.slots[slot].time);
+		else next.delete(event.slots[slot].time);
+		respond.setTimes(next);
+	};
+
+	const paintDown = (e: PointerEvent) => {
+		if (e.button !== 0) return;
+		const slot = slotAtPoint(e.clientX, e.clientY);
+		if (slot === null) return;
+		if (e.pointerType === 'touch' && !respond.painting) {
+			tap = { id: e.pointerId, slot, x: e.clientX, y: e.clientY };
+			return;
+		}
+		e.preventDefault();
+		hideTip();
+		paint = { anchor: slot, add: !mine(slot), base: respond.times };
+		paintTo(slot);
+		gridEl.setPointerCapture(e.pointerId);
+	};
+
+	const onpointermove = (e: PointerEvent) => {
+		if (!editing) return;
+		if (tap?.id === e.pointerId) {
+			if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tap = null;
+			return;
+		}
+		if (!paint) return;
+		const slot = slotAtPoint(e.clientX, e.clientY);
+		if (slot !== null) paintTo(slot);
+	};
+
+	const onpointerup = (e: PointerEvent) => {
+		if (tap?.id === e.pointerId) {
+			const { slot } = tap;
+			tap = null;
+			if (slotAtPoint(e.clientX, e.clientY) === slot) toggle(slot);
+		}
+		paint = null;
+	};
+
 	const stopPress = () => {
 		window.removeEventListener('pointerup', endPress);
 		window.removeEventListener('pointercancel', endPress);
@@ -198,6 +317,7 @@
 	};
 
 	const onpointerdown = (e: PointerEvent) => {
+		if (editing) return paintDown(e);
 		if (e.button !== 0) return;
 		const el = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]');
 		if (!el) return;
@@ -232,8 +352,9 @@
 	const onpointerover = (e: PointerEvent) => {
 		const el = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]');
 		if (!el) return;
-		if (e.pointerType === 'mouse') dragTo(Number(el.dataset.slot));
-		showTip(Number(el.dataset.slot), el);
+		if (e.pointerType === 'mouse' && !editing) dragTo(Number(el.dataset.slot));
+		// Not mid-stroke: the tooltip would trail the pointer over the cells being marked.
+		if (!paint) showTip(Number(el.dataset.slot), el);
 		// Take focus on hover so the arrow keys work right away, unless someone is mid-typing.
 		if (
 			e.pointerType === 'mouse' &&
@@ -295,7 +416,7 @@
 		if (e.key === 'Escape') return hideTip();
 		if ((e.key === 'Enter' || e.key === ' ') && app.hoveredSlot !== null) {
 			e.preventDefault();
-			return pickAt(app.hoveredSlot, e.shiftKey);
+			return editing ? toggle(app.hoveredSlot) : pickAt(app.hoveredSlot, e.shiftKey);
 		}
 		const move = moves[e.key];
 		if (!move) return;
@@ -304,7 +425,7 @@
 		const current = from !== null ? position[from] : null;
 		if (!current) return focusSlot(grid.days[0].slotByMinute.values().next().value!);
 		// Shift with Up or Down selects a range, a keyboard drag; anything else starts over.
-		const ranging = e.shiftKey && move[0] === 0;
+		const ranging = !editing && e.shiftKey && move[0] === 0;
 		if (!ranging) keyAnchor = null;
 		else keyAnchor ??= from;
 
@@ -317,6 +438,8 @@
 			const slot = grid.days[day].slotByMinute.get(grid.rows[row].minute);
 			if (slot === undefined) continue;
 			if (ranging) extendTo(slot);
+			// While marking, Shift carries the time left behind's mark along, like a drag.
+			if (editing && e.shiftKey && from !== null) toggle(slot, mine(from));
 			return focusSlot(slot);
 		}
 	};
@@ -325,8 +448,6 @@
 		if (e.key === 'Shift') keyAnchor = null;
 	};
 
-	/** Height of the sticky day header, so scrolling a slot into view stops below it. */
-	let headerHeight = $state(0);
 	/** Whether days have slid under the time column, which then gets an edge to sit them under. */
 	let scrolledX = $state(false);
 
@@ -408,6 +529,14 @@
 	};
 
 	$effect(() => {
+		if (!scroller) return;
+		rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		const observer = new ResizeObserver(() => (scrollerHeight = scroller.clientHeight));
+		observer.observe(scroller);
+		return () => observer.disconnect();
+	});
+
+	$effect(() => {
 		if (!card) return;
 		const observer = new ResizeObserver(() => placeCard());
 		observer.observe(root);
@@ -433,6 +562,8 @@
 		if (hovered === null || !app.attendance) return '';
 		const t = event.slots[hovered].time;
 		const when = `${formatDay(t, grid.zone, event.weekly)}, ${formatTimeRange(t, t + event.slotSeconds, grid.zone)}`;
+		if (othersHeat)
+			return `${when}: ${mine(hovered) ? 'marked free' : 'not marked'}, ${othersHeat.counts[hovered]} of ${othersHeat.total} others free`;
 		if (spotlit)
 			return `${when}: ${spotlit.name} is ${free[hovered].has(spotlit.id) ? 'free' : 'not free'}`;
 		const away = event.people
@@ -460,7 +591,9 @@
 	<div
 		class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs text-fg-2 sm:px-6"
 	>
-		{#if spotlit}
+		{#if editing}
+			{@render editBar()}
+		{:else if spotlit}
 			<!-- Loud on purpose: the grid switches to one color, and that needs explaining at a glance. -->
 			<div
 				class="-my-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-accent/60 bg-accent-soft py-1 pr-1 pl-1"
@@ -531,6 +664,8 @@
 		class="relative isolate max-h-[75dvh] min-h-0 flex-1 overflow-auto px-4 pb-6 sm:px-6 lg:max-h-none lg:overscroll-contain"
 		style:scroll-padding-top="{headerHeight}px"
 		style:scroll-padding-left="3.25rem"
+		style:flex={editBox ? 'none' : null}
+		style:height={editBox}
 		onscroll={() => {
 			scrolledX = scroller.scrollLeft > 0;
 			if (tipRect) hideTip();
@@ -544,6 +679,7 @@
 			class="heatmap relative grid"
 			class:dimmed={held.length > 0}
 			class:pointer-focused={pointerFocused}
+			class:painting={editing && respond.painting}
 			style:--row="{rowHeight}px"
 			style:--quarter="{quarterHeight}px"
 			style:grid-template-columns="3.25rem repeat({grid.days.length}, minmax(2.75rem, 1fr))"
@@ -551,11 +687,17 @@
 			style:max-width="{3.25 + grid.days.length * 10}rem"
 			role="application"
 			aria-roledescription="availability grid"
-			aria-label="Availability by day and time"
-			aria-describedby="heatmap-keys"
+			aria-label={editing ? 'Your availability' : 'Availability by day and time'}
+			aria-describedby={editing ? 'heatmap-edit-keys' : 'heatmap-keys'}
 			tabindex="0"
 			{onpointerdown}
 			{onpointerover}
+			{onpointermove}
+			{onpointerup}
+			onpointercancel={() => {
+				tap = null;
+				paint = null;
+			}}
 			{onpointerleave}
 			{onkeydown}
 			{onkeyup}
@@ -642,6 +784,7 @@
 							class:in-held={inHeld(slot)}
 							class:hovered={hovered === slot}
 							class:partial={isPartial(slot)}
+							class:mine={editing && mine(slot)}
 							data-slot={slot}
 							style:grid-row={layout.line[i]}
 							style:grid-column={d + 2}
@@ -662,7 +805,7 @@
 	</div>
 
 	<!-- Over the empty grid rather than instead of it: the days and hours on offer still show. -->
-	{#if !event.people.length}
+	{#if !event.people.length && !editing}
 		<!-- Padded past the time labels, so the hours down the side stay readable. -->
 		<div
 			class="pointer-events-none absolute inset-x-0 top-32 z-20 flex justify-center pr-4 pl-[4.75rem] sm:pr-6 sm:pl-[5.25rem]"
@@ -673,7 +816,7 @@
 		</div>
 	{/if}
 
-	{#if app.selectedBlocks.length}
+	{#if app.selectedBlocks.length && !editing}
 		<!-- Floats over the grid so picking a time doesn't shift the cells being dragged across, in
 		     whichever spot keeps the picked times in view. -->
 		<div
@@ -695,6 +838,10 @@
 	Arrow keys move between time slots. Enter checks a meeting starting at one, Shift+Enter adds
 	another, and Shift with Up or Down checks an exact range. Escape hides the details and clears.
 </p>
+<p id="heatmap-edit-keys" class="sr-only">
+	Arrow keys move between time slots. Space or Enter marks or clears one; hold Shift with the arrow
+	keys to mark or clear the times you pass over.
+</p>
 <!-- Always present, so switching to one person's times (or back) is announced. -->
 <p class="sr-only" role="status">{spotlit ? `Showing only ${spotlit.name}’s times` : ''}</p>
 <p id="heatmap-live" class="sr-only" aria-live="polite">{liveLabel}</p>
@@ -710,6 +857,94 @@
 		<SlotTooltip slot={hovered} />
 	</div>
 {/if}
+
+{#snippet editBar()}
+	<!-- What the colors mean now, the tools for marking, and the way out: saved or not. -->
+	<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+		{#if othersHeat?.total}
+			<span class="flex items-center gap-2">
+				<span class="text-fg-3">Others</span>
+				<span>0</span>
+				<span class="flex gap-0.5" aria-hidden="true">
+					{#each legendSteps as color, i (i)}
+						<span class="h-3 w-3 rounded-sm first:rounded-l last:rounded-r" style:background={color}
+						></span>
+					{/each}
+				</span>
+				<span class="tabular">{othersHeat.total}</span>
+			</span>
+		{/if}
+		<span class="flex items-center gap-2">
+			<span class="mine-swatch h-3 w-5 rounded-sm" aria-hidden="true"></span>
+			<span class="text-fg tabular">
+				{respond.times.size}
+				{respond.times.size === 1 ? 'time' : 'times'} marked
+			</span>
+		</span>
+		<span class="flex items-center gap-1">
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm"
+				onclick={() => respond.selectAll()}
+				aria-disabled={respond.times.size === event.slots.length}
+			>
+				Select all
+			</button>
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm"
+				onclick={() => respond.clear()}
+				aria-disabled={respond.times.size === 0}
+			>
+				Clear
+			</button>
+			<!-- Only with a touch screen; a mouse always paints. -->
+			<button
+				type="button"
+				class="touch-only btn btn-secondary btn-sm aria-pressed:border-accent aria-pressed:bg-accent-soft"
+				aria-pressed={respond.painting}
+				onclick={() => (respond.painting = !respond.painting)}
+			>
+				<Paintbrush class="size-3.5" aria-hidden="true" />
+				Drag to paint
+			</button>
+		</span>
+		<span class="ml-auto flex items-center gap-2">
+			<button
+				type="button"
+				class="btn btn-secondary btn-sm"
+				onclick={() => respond.stop()}
+				disabled={respond.busy}
+			>
+				Cancel
+			</button>
+			<button
+				type="button"
+				class="btn btn-primary btn-sm px-3"
+				disabled={respond.busy}
+				onclick={async () => {
+					if (!(await respond.save())) {
+						// Take them to whatever stopped it: a name to fill in, or a password.
+						const field = respond.passwordError
+							? 'respond-password'
+							: !respond.name.trim()
+								? 'respond-name'
+								: null;
+						if (field) document.getElementById(field)?.focus();
+					}
+				}}
+			>
+				{respond.busy ? 'Saving…' : 'Save times'}
+			</button>
+		</span>
+		{#if respond.error}
+			<p class="flex w-full items-start gap-1.5 text-13 text-danger" role="alert">
+				<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<span>{respond.error}</span>
+			</p>
+		{/if}
+	</div>
+{/snippet}
 
 <style>
 	.heatmap {
@@ -799,6 +1034,24 @@
 	.rail.scrolled::before {
 		right: -4px;
 		box-shadow: 6px 0 8px -6px light-dark(rgb(20 20 19 / 0.25), rgb(0 0 0 / 0.7));
+	}
+	/* Your marks, while editing: solid ink (white on the dark theme, near-black on the light one),
+	   with no heat under them. Stripes over the heat were tried first and lost contrast on the
+	   paler greens, so the heat shows only where you haven't marked. */
+	.cell.mine,
+	.mine-swatch {
+		background: var(--fg);
+	}
+	.heatmap.painting .cell {
+		touch-action: none;
+	}
+	.touch-only {
+		display: none;
+	}
+	@media (any-pointer: coarse) {
+		.touch-only {
+			display: inline-flex;
+		}
 	}
 	.block-outline {
 		pointer-events: none;

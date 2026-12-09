@@ -11,8 +11,14 @@ import type { PeopleGroup, Role, Roles } from '$lib/types';
  * there).
  */
 
-/** Most groups one event holds. */
-export const MAX_GROUPS = 50;
+/** Most groups one event can be given: no new group past this many. */
+export const MAX_GROUPS = 20;
+/**
+ * Most groups read or saved. The limit was 50 before it came down to 20, and an event that has
+ * more than 20 keeps them all (it just can't gain another until it's under 20). Reading only 20
+ * would drop the rest at its next save.
+ */
+export const MAX_STORED_GROUPS = 50;
 /** Longest the groups' JSON text may be, in characters. Far more than fifty real groups come to. */
 export const MAX_GROUPS_TEXT = 200_000;
 export const MAX_GROUP_NAME = 40;
@@ -64,7 +70,7 @@ export const readGroups = (raw: unknown): PeopleGroup[] => {
 		const members = [...new Set(g.members.filter((m): m is number => Number.isInteger(m)))];
 		seen.add(g.id);
 		groups.push({ id: g.id, name, members, roles: rolesFor(members, readRoles(g.roles)) });
-		if (groups.length === MAX_GROUPS) break;
+		if (groups.length === MAX_STORED_GROUPS) break;
 	}
 	return groups;
 };

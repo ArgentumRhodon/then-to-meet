@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import FolderPlus from '@lucide/svelte/icons/folder-plus';
 	import Funnel from '@lucide/svelte/icons/funnel';
@@ -111,7 +110,7 @@
 			Clear
 		</button>
 	{:else}
-		<span class="text-xs text-fg-3"> Select people to filter or group them. </span>
+		<span class="text-xs text-fg-3">Select Participants</span>
 	{/if}
 </div>
 
@@ -160,18 +159,25 @@
 								role="menuitemcheckbox"
 								aria-checked={n === count ? 'true' : n ? 'mixed' : 'false'}
 								onclick={() => toggleIn(group)}
-								title={n === count ? `Take them out of ${group.name}` : `Add them to ${group.name}`}
+								title={n === count
+									? `Take them out of ${group.name}`
+									: n
+										? `Add the other ${count - n} to ${group.name}`
+										: `Add them to ${group.name}`}
 							>
+								<!-- A check only when they're all in it. Some of them in it is said in words: a
+								     dash there read as "take them out". -->
 								<span
 									class="flex size-3.5 shrink-0 items-center justify-center text-accent-fg pointer-coarse:size-4.5"
 								>
 									{#if n === count}
 										<Check class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />
-									{:else if n}
-										<Minus class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />
 									{/if}
 								</span>
-								<span class="truncate">{group.name}</span>
+								<span class="min-w-0 flex-1 truncate">{group.name}</span>
+								{#if n && n < count}
+									<span class="shrink-0 text-xs text-fg-3 tabular">{n} of {count} in it</span>
+								{/if}
 							</button>
 						{/each}
 						{#if groups.items.length}<div

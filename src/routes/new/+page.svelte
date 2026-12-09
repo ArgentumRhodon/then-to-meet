@@ -124,9 +124,9 @@
 
 	<main class="mx-auto w-full max-w-2xl flex-1 px-5 pt-6 pb-16 sm:pt-10">
 		<h1 class="text-3xl display">Create an event</h1>
-		<p class="mt-2 text-15 text-fg-2">
+		<!-- <p class="mt-2 text-15 text-fg-2">
 			Anyone with the link can add their times. No account needed.
-		</p>
+		</p> -->
 
 		{#if !accounts.enabled}
 			<div class="card mt-8 p-5 text-sm text-fg-2">
@@ -209,13 +209,6 @@
 								</select>
 							</div>
 						</div>
-						<p class="mt-3 text-xs text-fg-2">
-							{#if kind === 'weekly'}
-								Weekly events have no timezone.
-							{:else}
-								In {formatZone(zone)}. Everyone sees their own timezone.
-							{/if}
-						</p>
 					</fieldset>
 				</div>
 

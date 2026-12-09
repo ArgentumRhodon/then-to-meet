@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_GROUP_NAME, MAX_GROUPS, readGroups, rolesFor } from './groups';
+import { MAX_GROUP_NAME, MAX_GROUPS, MAX_STORED_GROUPS, readGroups, rolesFor } from './groups';
 
 describe('readGroups', () => {
 	it('keeps well-formed groups, each with its roles', () => {
@@ -40,14 +40,23 @@ describe('readGroups', () => {
 	});
 
 	it('holds names and the list to their limits', () => {
-		const many = Array.from({ length: MAX_GROUPS + 5 }, (_, i) => ({
+		const many = Array.from({ length: MAX_STORED_GROUPS + 5 }, (_, i) => ({
 			id: `g${i}`,
 			name: 'n'.repeat(MAX_GROUP_NAME + 10),
 			members: []
 		}));
 		const groups = readGroups(many);
-		expect(groups).toHaveLength(MAX_GROUPS);
+		expect(groups).toHaveLength(MAX_STORED_GROUPS);
 		expect(groups[0].name).toHaveLength(MAX_GROUP_NAME);
+	});
+
+	it('keeps more groups than can be made, from before the limit came down', () => {
+		const old = Array.from({ length: MAX_GROUPS + 10 }, (_, i) => ({
+			id: `g${i}`,
+			name: `G${i}`,
+			members: []
+		}));
+		expect(readGroups(old)).toHaveLength(MAX_GROUPS + 10);
 	});
 });
 

@@ -24,7 +24,6 @@
 		const rest = names.length - shown.length;
 		return formatList(rest ? [...shown, `${rest} other${rest === 1 ? '' : 's'}`] : shown);
 	});
-	const peopleCount = (n: number) => (n === 1 ? 'this 1 person' : `these ${n} people`);
 
 	/**
 	 * A group just deleted, offered back right where it was for a while. Undo sits here rather than
@@ -73,7 +72,8 @@
 			aria-pressed={!app.viewLabel}
 			onclick={() => app.showEveryone()}
 		>
-			Everyone <span class="font-normal tabular">{people.length}</span>
+			<!-- No count: it's always the one on the People heading just above. -->
+			Everyone
 		</button>
 		{#if app.onlySelected}
 			<!-- Just the checked people: a group that isn't saved. -->
@@ -145,12 +145,7 @@
 		{/key}
 	{:else if app.onlySelected}
 		<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1.5 pr-1.5 pl-3">
-			<div class="min-w-0 flex-1">
-				<p class="truncate text-13 font-medium">{checkedNames}</p>
-				<p class="text-11 text-fg-2">
-					Showing overlap for {peopleCount(app.selected.size)}, not saved
-				</p>
-			</div>
+			<p class="min-w-0 flex-1 truncate text-13 font-medium">{checkedNames}</p>
 			<button class="btn btn-secondary btn-sm shrink-0" onclick={() => app.newGroup()}>
 				<FolderPlus class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />
 				Save as group
@@ -160,11 +155,9 @@
 		<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1.5 pr-1.5 pl-3">
 			<div class="min-w-0 flex-1">
 				<p class="truncate text-13 font-medium">{active.name}</p>
-				<p class="text-11 text-fg-2">
-					{present.length
-						? `Showing overlap for ${peopleCount(present.length)}`
-						: 'No one in this group yet. Edit it to add people.'}
-				</p>
+				{#if !present.length}
+					<p class="text-11 text-fg-2">No one in this group yet.</p>
+				{/if}
 			</div>
 			<button
 				class="btn btn-ghost btn-sm btn-icon shrink-0"

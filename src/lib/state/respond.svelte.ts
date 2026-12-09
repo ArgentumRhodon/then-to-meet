@@ -66,8 +66,9 @@ class Respond {
 	start(name: string, { guessed = false } = {}) {
 		if (!app.event) return;
 		// Clicks on the grid paint now, so nothing picked or pinned should stay in the way.
+		// The checked people stay checked: they're who the best times are for.
 		app.pinnedPerson = null;
-		app.back();
+		app.clearPicks();
 		this.password = '';
 		this.error = this.passwordError = null;
 		this.confirming = false;

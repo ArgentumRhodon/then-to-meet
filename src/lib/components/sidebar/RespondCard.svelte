@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import { guessRosterName } from '$lib/analysis/guessName';
@@ -39,6 +40,19 @@
 	const existing = $derived(respond.existing);
 	/** Where the grid is from here: beside the card on wide screens, under it on narrow ones. */
 	const where = $derived(layout.sideColumn ? 'on the heatmap' : 'on the grid below');
+	const marked = $derived(respond.times.size);
+	const slots = $derived(app.event?.slots.length ?? 0);
+
+	/** Saves, or takes them to whatever stopped it: a name to fill in, or a password. */
+	const save = async () => {
+		if (await respond.save()) return;
+		const field = respond.passwordError
+			? 'respond-password'
+			: !respond.name.trim()
+				? 'respond-name'
+				: null;
+		if (field) document.getElementById(field)?.focus();
+	};
 </script>
 
 <section class="border-b border-line p-4" aria-labelledby="respond-card-title" data-tour={tourStep}>
@@ -78,11 +92,12 @@
 </section>
 
 {#snippet editing()}
-	<!-- The form for the times being marked on the heatmap; Save and Cancel sit over the grid. -->
+	<!-- Every control for marking times, in one place: who, the marks, then save or cancel. The rest
+	     of the page steps aside until it's done (see Workspace). -->
 	<form
 		onsubmit={(e) => {
 			e.preventDefault();
-			respond.save();
+			save();
 		}}
 	>
 		<h2 id="respond-card-title" class="text-base display">
@@ -161,8 +176,52 @@
 				</p>
 			</div>
 		</div>
-		<!-- Enter in a field saves, as the button over the grid does. -->
-		<button type="submit" class="sr-only" tabindex="-1">Save times</button>
+
+		<div class="mt-4 flex items-center gap-2 rounded-lg bg-subtle py-1 pr-1 pl-3">
+			<span class="size-3 shrink-0 rounded-sm bg-fg" aria-hidden="true"></span>
+			<span class="min-w-0 flex-1 text-13 text-fg tabular" aria-live="polite">
+				{marked}
+				{marked === 1 ? 'time' : 'times'} marked
+			</span>
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm"
+				onclick={() => respond.selectAll()}
+				aria-disabled={marked === slots}
+			>
+				Select all
+			</button>
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm"
+				onclick={() => respond.clear()}
+				aria-disabled={marked === 0}
+			>
+				Clear
+			</button>
+		</div>
+
+		{#if respond.error}
+			<p class="mt-3 flex items-start gap-1.5 text-13 text-danger" role="alert">
+				<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<span>{respond.error}</span>
+			</p>
+		{/if}
+
+		<!-- Enter in a field saves too. -->
+		<div class="mt-4 grid grid-cols-[auto_1fr] gap-2">
+			<button
+				type="button"
+				class="btn btn-secondary"
+				onclick={() => respond.stop()}
+				disabled={respond.busy}
+			>
+				Cancel
+			</button>
+			<button type="submit" class="btn btn-primary" disabled={respond.busy}>
+				{respond.busy ? 'Saving…' : 'Save times'}
+			</button>
+		</div>
 	</form>
 
 	{#if respond.confirming && existing}
@@ -195,7 +254,7 @@
 	{:else if respond.removable}
 		<button
 			type="button"
-			class="btn btn-ghost btn-sm mt-3 -ml-2 text-danger"
+			class="btn btn-ghost btn-sm mt-4 -ml-2 text-danger"
 			onclick={() => {
 				if (!respond.askToRemove()) document.getElementById('respond-password')?.focus();
 			}}
@@ -205,6 +264,6 @@
 		</button>
 	{:else if respond.isSelf}
 		<!-- A name with no account or password can't be shown to be yours, so it isn't yours to remove. -->
-		<p class="mt-3 text-xs text-fg-3">To leave, ask the event’s owner to remove you.</p>
+		<p class="mt-4 text-xs text-fg-3">To leave, ask the event’s owner to remove you.</p>
 	{/if}
 {/snippet}

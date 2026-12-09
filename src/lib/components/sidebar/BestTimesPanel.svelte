@@ -7,7 +7,6 @@
 	import { tick } from 'svelte';
 	import { app } from '$lib/state/app.svelte';
 	import { layout } from '$lib/ui/layout.svelte';
-	import NoResponses from '../main/NoResponses.svelte';
 	import PickedTime from '../main/PickedTime.svelte';
 	import BlockCard from './BlockCard.svelte';
 	import DurationPicker from './DurationPicker.svelte';
@@ -115,16 +114,9 @@
 	tour="best"
 >
 	{#if empty}
-		<!-- With the heatmap on screen, the way to invite people is over it; say so only once. -->
-		<div class="px-4 pb-5">
-			{#if layout.showHeatmap}
-				<p class="text-13 text-pretty text-fg-2">
-					No responses yet. Times that work for everyone will be listed here.
-				</p>
-			{:else}
-				<NoResponses />
-			{/if}
-		</div>
+		<!-- The page shows the way to invite people in place of results (see Workspace) and leaves
+		     this panel out; this is only for a moment between the two. -->
+		<p class="px-4 pb-5 text-13 text-pretty text-fg-2">No responses yet.</p>
 	{:else}
 		<div class="space-y-4 px-4 pb-5" bind:this={body}>
 			<!-- Without the heatmap, a time opened from a shared link shows up here instead. -->
@@ -182,54 +174,59 @@
 					MIN_DURATION,
 					Math.floor(app.duration / 2 / DURATION_STEP) * DURATION_STEP
 				)}
-				<div class="rounded-lg bg-subtle px-3 py-3 text-13" data-nothing-fits>
-					<p class="font-medium text-fg">
+				<!-- The problem, then each way out as a row: what it would change, and the button for it. -->
+				<div class="rounded-lg bg-subtle text-13" data-nothing-fits>
+					<p class="px-3 pt-3 pb-2 font-medium text-pretty text-fg">
 						Nothing fits {who} for a {formatDuration(app.duration)} meeting{sets
 							? ` ${phrase}`
 							: ''}
 					</p>
-					{#if suggestions.length}
-						<ul class="mt-2 space-y-2">
-							{#each suggestions as blocker (blocker.id)}
-								<li class="flex items-center gap-2 text-xs text-fg-2">
-									<span class="min-w-0 flex-1 leading-snug text-pretty">
-										<strong class="font-medium text-fg">{names.get(blocker.id)}</strong>
-										is the only {who === 'everyone' ? 'one' : 'required person'} missing from
-										<span class="tabular">{plural(blocker.count, sets ? 'option' : 'time')}</span>
-									</span>
-									<button
-										class="btn btn-ghost btn-sm shrink-0"
-										onclick={() => tryFix(() => app.setRole(blocker.id, unblock.role))}
-									>
-										{unblock.label}
-									</button>
-								</li>
-							{/each}
-						</ul>
-					{:else}
-						<p class="mt-1 text-fg-2">{roleHint}</p>
-					{/if}
-					{#if app.duration > MIN_DURATION || app.perWeek > 1}
-						<div class="mt-2.5 flex flex-wrap gap-1.5">
-							{#if app.duration > MIN_DURATION}
+					<ul class="divide-y divide-line border-t border-line">
+						{#each suggestions as blocker (blocker.id)}
+							<li class="flex items-center gap-3 px-3 py-2">
+								<span class="min-w-0 flex-1 text-xs leading-snug text-pretty text-fg-2">
+									<span class="tabular">{plural(blocker.count, sets ? 'option' : 'time')}</span>
+									{blocker.count === 1 ? 'works' : 'work'} for {who} but
+									<strong class="font-medium text-fg">{names.get(blocker.id)}</strong>
+								</span>
 								<button
-									class="btn btn-secondary btn-sm"
+									class="btn btn-secondary btn-sm shrink-0"
+									onclick={() => tryFix(() => app.setRole(blocker.id, unblock.role))}
+								>
+									{unblock.label}
+								</button>
+							</li>
+						{:else}
+							<li class="px-3 py-2 text-xs text-fg-2">{roleHint}</li>
+						{/each}
+						{#if app.duration > MIN_DURATION}
+							<li class="flex items-center gap-3 px-3 py-2">
+								<span class="min-w-0 flex-1 text-xs leading-snug text-fg-2">
+									A shorter meeting might fit
+								</span>
+								<button
+									class="btn btn-secondary btn-sm shrink-0"
 									onclick={() => tryFix(() => app.setDuration(shorter))}
 								>
 									Try {formatDuration(shorter)}
 								</button>
-							{/if}
-							{#if app.perWeek > 1}
-								{@const fewer = PER_WEEK[app.perWeek - 2]}
+							</li>
+						{/if}
+						{#if app.perWeek > 1}
+							{@const fewer = PER_WEEK[app.perWeek - 2]}
+							<li class="flex items-center gap-3 px-3 py-2">
+								<span class="min-w-0 flex-1 text-xs leading-snug text-fg-2">
+									Fewer meetings might fit
+								</span>
 								<button
-									class="btn btn-secondary btn-sm"
+									class="btn btn-secondary btn-sm shrink-0"
 									onclick={() => tryFix(() => app.setPerWeek(fewer.value))}
 								>
 									Try {fewer.phrase}
 								</button>
-							{/if}
-						</div>
-					{/if}
+							</li>
+						{/if}
+					</ul>
 				</div>
 			{/if}
 

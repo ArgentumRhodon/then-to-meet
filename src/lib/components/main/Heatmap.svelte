@@ -1,5 +1,4 @@
 <script lang="ts">
-	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import X from '@lucide/svelte/icons/x';
 	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -14,7 +13,6 @@
 	import { heatColor, heatMix as mix } from '$lib/ui/heat';
 	import { isTyping } from '$lib/ui/keys';
 	import { layout as page } from '$lib/ui/layout.svelte';
-	import NoResponses from './NoResponses.svelte';
 	import PickedTime from './PickedTime.svelte';
 	import SlotTooltip from './SlotTooltip.svelte';
 
@@ -574,12 +572,13 @@
 		? 'ring-2 ring-accent/70 ring-inset'
 		: ''} {className}"
 >
+	<!-- The legend. While times are being marked there's nothing to explain, and every control for
+	     it is in the card beside (or above) the grid. -->
 	<div
 		class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-xs text-fg-2 sm:px-6"
+		class:hidden={editing}
 	>
-		{#if editing}
-			{@render editBar()}
-		{:else if spotlit}
+		{#if spotlit}
 			<!-- Loud on purpose: the grid switches to one color, and that needs explaining at a glance. -->
 			<div
 				class="-my-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-accent/60 bg-accent-soft py-1 pr-1 pl-1"
@@ -611,9 +610,6 @@
 					<X class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" /> Show everyone
 				</button>
 			</div>
-		{:else if !event.people.length}
-			<!-- Nothing to scale or hover yet; the card over the grid says what to do about it. -->
-			<span class="text-fg-3">The times people can choose from.</span>
 		{:else}
 			<span class="flex items-center gap-2">
 				<span>0</span>
@@ -788,17 +784,6 @@
 	</div>
 
 	<!-- Over the empty grid rather than instead of it: the days and hours on offer still show. -->
-	{#if !event.people.length && !editing}
-		<!-- Padded past the time labels, so the hours down the side stay readable. -->
-		<div
-			class="pointer-events-none absolute inset-x-0 top-32 z-20 flex justify-center pr-4 pl-[4.75rem] sm:pr-6 sm:pl-[5.25rem]"
-		>
-			<div class="pointer-events-auto w-full max-w-md">
-				<NoResponses />
-			</div>
-		</div>
-	{/if}
-
 	{#if app.selectedBlocks.length && !editing}
 		<!-- Floats over the grid so picking a time doesn't shift the cells being dragged across, in
 		     whichever spot keeps the picked times in view. -->
@@ -840,71 +825,6 @@
 		<SlotTooltip slot={hovered} />
 	</div>
 {/if}
-
-{#snippet editBar()}
-	<!-- What the colors mean now, the tools for marking, and the way out: saved or not. -->
-	<div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-		<span class="flex items-center gap-2">
-			<span class="mine-swatch h-3 w-5 rounded-sm" aria-hidden="true"></span>
-			<span class="text-fg tabular">
-				{respond.times.size}
-				{respond.times.size === 1 ? 'time' : 'times'} marked
-			</span>
-		</span>
-		<span class="flex items-center gap-1">
-			<button
-				type="button"
-				class="btn btn-ghost btn-sm"
-				onclick={() => respond.selectAll()}
-				aria-disabled={respond.times.size === event.slots.length}
-			>
-				Select all
-			</button>
-			<button
-				type="button"
-				class="btn btn-ghost btn-sm"
-				onclick={() => respond.clear()}
-				aria-disabled={respond.times.size === 0}
-			>
-				Clear
-			</button>
-		</span>
-		<span class="ml-auto flex items-center gap-2">
-			<button
-				type="button"
-				class="btn btn-secondary btn-sm"
-				onclick={() => respond.stop()}
-				disabled={respond.busy}
-			>
-				Cancel
-			</button>
-			<button
-				type="button"
-				class="btn btn-primary btn-sm px-3"
-				disabled={respond.busy}
-				onclick={async () => {
-					if (!(await respond.save())) {
-						// Take them to whatever stopped it: a name to fill in, or a password.
-						const field = respond.passwordError
-							? 'respond-password'
-							: !respond.name.trim()
-								? 'respond-name'
-								: null;
-						if (field) document.getElementById(field)?.focus();
-					}
-				}}
-			>
-				{respond.busy ? 'Saving…' : 'Save times'}
-			</button>
-		</span>
-		{#if respond.error}
-			<p class="flex w-full items-start gap-1.5 text-13 text-danger" role="alert">
-				<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-				<span>{respond.error}</span>
-			</p>
-		{/if}
-	</div>
-{/snippet}
 
 <style>
 	.heatmap {
@@ -997,8 +917,7 @@
 	}
 	/* Your marks, while editing: solid ink (white on the dark theme, near-black on the light one)
 	   on a grid with no heat at all, so nothing else competes with them. */
-	.cell.mine,
-	.mine-swatch {
+	.cell.mine {
 		background: var(--fg);
 	}
 	/* While marking, a finger on a time paints rather than scrolls, and a long press doesn't open

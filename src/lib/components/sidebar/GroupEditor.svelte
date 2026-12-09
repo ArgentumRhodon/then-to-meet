@@ -97,8 +97,4 @@
 			>Done</button
 		>
 	</div>
-	<p class="mt-1.5 px-0.5 text-11 text-fg-2">
-		{present ? 'Check who’s in. Changes save as you go.' : 'Check who’s in this group.'}
-		{#if shared}Everyone with the event’s link sees its groups.{/if}
-	</p>
 </div>

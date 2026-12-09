@@ -179,9 +179,6 @@
 			{/each}
 		</div>
 	</div>
-	<p class="mt-2 text-xs text-fg-2 tabular" aria-live="polite">
-		{span === 24 ? 'All day' : `${span} ${span === 1 ? 'hour' : 'hours'} a day`}
-	</p>
 </div>
 
 <style>

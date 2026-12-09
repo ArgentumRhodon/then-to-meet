@@ -10,6 +10,7 @@
 	import Wordmark from '$lib/ui/Wordmark.svelte';
 	import EventHeader from './main/EventHeader.svelte';
 	import Heatmap from './main/Heatmap.svelte';
+	import NoResponses from './main/NoResponses.svelte';
 	import BestTimesPanel from './sidebar/BestTimesPanel.svelte';
 	import EventSwitcher from './sidebar/EventSwitcher.svelte';
 	import PeoplePanel from './sidebar/PeoplePanel.svelte';
@@ -20,6 +21,13 @@
 	// Unsaved marks belong to the event they were made on. The id, not the event: a live update
 	// replaces the event, and mustn't throw away what's being marked.
 	const eventId = $derived(app.event?.id);
+	/**
+	 * Nobody has added times: no heatmap or best times yet, only the way to get responses, centred
+	 * where they'll be. Marking your own times brings the grid back.
+	 */
+	const noResponses = $derived(!!app.event && !app.event.people.length && !respond.active);
+	/** Results for the main area: the heatmap and best times, unless marking or nobody answered. */
+	const results = $derived(!respond.active && !noResponses);
 	$effect(() => {
 		void eventId;
 		untrack(() => respond.stop());
@@ -33,7 +41,7 @@
 
 	/**
 	 * Escape anywhere backs out a step: the one-person view, then a pinned best time or the picked
-	 * times. A menu or text field that used the key first keeps it, and so does an open dialog,
+	 * times, then the checked people. A menu or text field that used the key first keeps it, and so does an open dialog,
 	 * whose Escape closes it and nothing else.
 	 */
 	const onkeydown = (e: KeyboardEvent) => {
@@ -100,15 +108,20 @@
 		<!-- Too narrow for a column of its own: best times joins people, so the heatmap keeps the
 		     whole main area. It goes first, since it's the answer, and a long people list would
 		     otherwise push it out of sight. -->
-		{#if layout.resultsInSide}
+		<!-- While times are being marked, best times and people step aside: the card holds every
+		     control for it, and on a phone the grid comes right after it. -->
+		{#if layout.resultsInSide && results}
 			<BestTimesPanel />
 		{/if}
 		<!-- Groups and filters belong to one event, so start fresh when the event changes. -->
 		{#key app.event?.id}
 			<!-- Without a column of their own, people sit above the results in the page, and a long
 			     list would push the heatmap and best times off the first screen. So they start folded
-			     (the header still says how many are required), on tablets as on phones. -->
-			<PeoplePanel startOpen={layout.sideColumn} />
+			     (the header still says how many are required), on tablets as on phones. Hidden, not
+			     removed, while marking, so groups and selections are as they were afterwards. -->
+			<div class:hidden={respond.active}>
+				<PeoplePanel startOpen={layout.sideColumn} />
+			</div>
 		{/key}
 	</aside>
 
@@ -116,14 +129,23 @@
 	     side, each with its own scroll; narrow ones let the page flow. -->
 	<!-- The page's main landmark at every width, heatmap or not: this is where the answer is. -->
 	<main
-		class="min-w-0 outline-none [grid-area:main] lg:overflow-hidden xl:grid xl:grid-cols-[minmax(0,1fr)_min(22rem,30vw)] xl:grid-rows-[minmax(0,1fr)]"
+		class="min-w-0 outline-none [grid-area:main] lg:overflow-hidden xl:grid xl:grid-rows-[minmax(0,1fr)] {results
+			? 'xl:grid-cols-[minmax(0,1fr)_min(22rem,30vw)]'
+			: 'xl:grid-cols-1'}"
 		id="results"
 		tabindex="-1"
 		aria-label="Results"
 	>
 		<!-- Too narrow for the grid to read well: best times covers it instead. Marking your times
 		     is done on it, though, so it's there for that at any width. -->
-		{#if layout.showHeatmap || respond.active}
+		{#if noResponses}
+			<section
+				class="flex min-h-[60dvh] items-center justify-center bg-page px-6 py-12 lg:h-full lg:min-h-0"
+				aria-label="Responses"
+			>
+				<NoResponses />
+			</section>
+		{:else if layout.showHeatmap || respond.active}
 			<section
 				class="min-h-0 lg:flex lg:h-full lg:flex-col"
 				aria-label="Availability heatmap"
@@ -133,7 +155,7 @@
 			</section>
 		{/if}
 
-		{#if !layout.resultsInSide}
+		{#if !layout.resultsInSide && results}
 			<div
 				class="bg-panel xl:min-h-0 xl:overflow-y-auto {layout.showHeatmap || respond.active
 					? 'border-t border-line xl:border-t-0 xl:border-l'

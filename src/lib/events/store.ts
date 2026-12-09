@@ -17,7 +17,7 @@ import {
 } from 'firebase/firestore';
 import type { SessionUser } from '$lib/firebase/user';
 import type { PeopleGroup, W2MEvent } from '$lib/types';
-import { MAX_GROUPS, MAX_GROUPS_TEXT, writeGroups } from './groups';
+import { MAX_GROUPS, MAX_GROUPS_TEXT, MAX_STORED_GROUPS, writeGroups } from './groups';
 import {
 	importDocs,
 	MAX_SLOTS,
@@ -199,7 +199,7 @@ export const saveGroups = (
 	eventId: string,
 	groups: PeopleGroup[]
 ): Promise<void> => {
-	if (groups.length > MAX_GROUPS) {
+	if (groups.length > MAX_STORED_GROUPS) {
 		return Promise.reject(new InvalidInput(`An event holds up to ${MAX_GROUPS} groups.`));
 	}
 	const text = writeGroups(groups);

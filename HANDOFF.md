@@ -288,7 +288,8 @@ and headcount, and **Import poll** (signing in first) copies it:
 
 **Groups are the event's.** `events/{id}.groups` (`EventDoc.groups`, `W2MEvent.groups`), read
 through `events/groups.ts` `readGroups` (shape, names up to 40, at most 50, roles for members
-only). Which group someone is viewing is still theirs (`prefs.group`).
+only). No new group past 20 (`MAX_GROUPS`, lowered from 50 on 2026-12-09); an older event
+with more keeps them all (`MAX_STORED_GROUPS`), so none are lost at its next save. Which group someone is viewing is still theirs (`prefs.group`).
 
 - Rules: `changed().hasOnly(['groups']) && setsGroups()` lets anyone replace the groups and
   nothing else with them; a new event can't be created with any. They're stored as **one piece
@@ -321,8 +322,11 @@ it. The edit-times dialog (`RespondDialog`, `AvailabilityPicker`) is gone. Where
 elsewhere in this file, read the new places below.
 
 - **Add your times / Edit times** (`RespondCard`) calls `respond.start(name)`. The card turns into
-  the form (name, password, Remove me), and the heatmap goes into editing: its bar shows everyone
-  else's scale, the count marked, Select all / Clear, Cancel and Save times. On phones the heatmap is hidden normally and shows while editing.
+  the one place for every control: name, password, the count marked with Select all / Clear,
+  Cancel / Save times, and Remove me. The heatmap goes into editing with no bar of its own, and
+  best times and people are hidden until it ends (people with `hidden`, so groups and checked
+  people survive), because controls spread across the page read as confusing. On phones the
+  heatmap is hidden normally and shows while editing, right under the card.
 - **The draft is `app.draft`** (`{ name, times }`, times as slot start seconds). `app.shown` is
   the event with it applied (`events/draft.ts` `applyDraft`: the name picks the person, as saving
   does; a new name gets the next free id; a blank one is listed as "Someone new"). Best times,

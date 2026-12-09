@@ -731,19 +731,29 @@ class AppState {
 		this.selection = [];
 	}
 
+	/** Drops the picked times and any pinned result. */
+	clearPicks() {
+		this.#unpin();
+		this.selection = [];
+	}
+
 	/**
 	 * Backs out one step, for Escape: the one-person view first, then a pinned result or the picked
-	 * times. Says which it left, or null when there was nothing to leave.
+	 * times, then the checked people (and any narrowing to them). Says which it left, or null when
+	 * there was nothing to leave.
 	 */
-	back(): 'person' | 'selection' | null {
+	back(): 'person' | 'selection' | 'people' | null {
 		if (this.pinnedPerson !== null) {
 			this.pinnedPerson = null;
 			return 'person';
 		}
 		if (this.pinnedBlock || this.pinnedSet || this.selection.length) {
-			this.#unpin();
-			this.selection = [];
+			this.clearPicks();
 			return 'selection';
+		}
+		if (this.selected.size) {
+			this.setSelected([]);
+			return 'people';
 		}
 		return null;
 	}

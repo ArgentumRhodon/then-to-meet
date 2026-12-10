@@ -70,7 +70,11 @@
 		try {
 			await accounts.setAdmin(app.event!.id, person.uid!, admin);
 			if (!app.live) await app.refresh();
-			toast.show(admin ? `${person.name} is now an admin` : `${person.name} is no longer an admin`);
+			toast.show(
+				admin ? `${person.name} is now an admin` : `${person.name} is no longer an admin`,
+				null,
+				{ admin }
+			);
 		} catch (e) {
 			toast.fail(e instanceof Error ? e.message : 'Couldn’t change that. Try again.');
 		} finally {

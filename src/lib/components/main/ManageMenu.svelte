@@ -201,7 +201,7 @@
 			onconfirm={async () => {
 				await accounts.setAdmin(app.event!.id, accounts.user!.uid, false);
 				if (!app.live) await app.refresh();
-				toast.show('You’re no longer an admin of this event');
+				toast.show('You’re no longer an admin of this event', null, { admin: false });
 			}}
 			onclose={closed(() => (steppingDown = false))}
 		/>

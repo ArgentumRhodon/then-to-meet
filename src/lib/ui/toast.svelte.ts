@@ -19,6 +19,13 @@ class Toast {
 	/** Whether the message reports a failure, which gets a warning icon rather than a check. */
 	error = $state(false);
 	/**
+	 * Whether the message reports someone being made an admin (true) or no longer being one (false),
+	 * which gets the people list's account mark, changing, rather than a check. Null for anything else.
+	 */
+	admin = $state<boolean | null>(null);
+	/** Counts the messages shown, so one just like the last still plays its icon's change again. */
+	count = $state(0);
+	/**
 	 * The message as screen readers get it. It's cleared and written again a moment later, since a
 	 * live region says nothing when its text doesn't change ("Link copied" twice in a row).
 	 */
@@ -28,10 +35,16 @@ class Toast {
 	#duration = 0;
 
 	/** Shows a message, with an optional button (like Undo) that stays up a little longer. */
-	show(message: string, action: ToastAction | null = null, { error = false } = {}) {
+	show(
+		message: string,
+		action: ToastAction | null = null,
+		{ error = false, admin = null }: { error?: boolean; admin?: boolean | null } = {}
+	) {
 		this.message = message;
 		this.action = action;
 		this.error = error;
+		this.admin = admin;
+		this.count++;
 		this.#duration = toastDuration(message, !!action);
 		this.spoken = '';
 		clearTimeout(this.#speak);
@@ -59,6 +72,7 @@ class Toast {
 		this.message = null;
 		this.action = null;
 		this.error = false;
+		this.admin = null;
 	}
 }
 

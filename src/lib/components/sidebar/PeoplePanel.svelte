@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Crown from '@lucide/svelte/icons/crown';
 	import Eye from '@lucide/svelte/icons/eye';
 	import MessageSquare from '@lucide/svelte/icons/message-square';
 	import Search from '@lucide/svelte/icons/search';
@@ -14,6 +15,7 @@
 	import { groups, membersIn } from '$lib/state/groups.svelte';
 	import type { Person, Role } from '$lib/types';
 	import { tick } from 'svelte';
+	import AccountMark from '$lib/ui/AccountMark.svelte';
 	import Avatar from '$lib/ui/Avatar.svelte';
 	import { layout } from '$lib/ui/layout.svelte';
 	import { copyText } from '$lib/ui/toast.svelte';
@@ -97,27 +99,23 @@
 			.join(' · ')
 	);
 
-	/** The owner and admins see which names are tied to an account, as only those can be admins. */
-	const showAccounts = $derived(app.event?.source === 'thentomeet' && accounts.manages(app.event));
-
-	/**
-	 * Who runs a ThenToMeet event, marked by name so it's clear who to ask; for those who manage it,
-	 * also who else responded signed in.
-	 */
-	const managerLabel = (person: Person): { text: string; title: string } | null => {
+	/** Who runs a ThenToMeet event, marked by name so it's clear who to ask. */
+	const managerLabel = (person: Person): string | null => {
 		const event = app.event;
 		if (event?.source !== 'thentomeet' || !person.uid) return null;
-		if (person.uid === event.ownerId) return { text: 'Owner', title: 'Owns this event' };
-		if (event.adminUids?.includes(person.uid))
-			return { text: 'Admin', title: 'Manages this event' };
-		if (!showAccounts) return null;
-		return {
-			text: 'Account',
-			title: accounts.owns(event)
-				? `${person.name} responded signed in, so you can make them an admin`
-				: `${person.name} responded signed in`
-		};
+		if (person.uid === event.ownerId) return 'Owner';
+		return event.adminUids?.includes(person.uid) ? 'Admin' : null;
 	};
+
+	/**
+	 * The owner and admins see which names are tied to an account, as only those can be made admins.
+	 * Everyone else doesn't need to know who signed in.
+	 */
+	const showAccounts = $derived(app.event?.source === 'thentomeet' && accounts.manages(app.event));
+	const verifiedTitle = (person: Person): string =>
+		app.event && accounts.owns(app.event) && person.uid !== app.event.ownerId
+			? `Responded signed in, so ${person.name} can be made an admin`
+			: 'Responded signed in';
 
 	/** Whether a person's checkbox is on: in the group being edited, or else selected. */
 	const isChecked = (id: number) => (editing ? members.has(id) : app.selected.has(id));
@@ -272,6 +270,8 @@
 			{@const pinned = app.pinnedPerson === person.id}
 			{@const selected = isChecked(person.id)}
 			{@const manager = managerLabel(person)}
+			<!-- The owner and admins are marked as such, which already means an account. -->
+			{@const verified = showAccounts && !!person.uid && !manager}
 			{@const you = person.id === youId}
 			<!-- Dimmed when skipped, left out of a view of just the selected people, or outside the group
 			     being edited. -->
@@ -292,7 +292,7 @@
 					onclick={(e) => check(e, index)}
 					aria-label={editing
 						? `${person.name}${you ? ' (you)' : ''} is in ${editing.name}`
-						: `Select ${person.name}${you ? ' (you)' : ''}`}
+						: `Select ${person.name}${you ? ' (you)' : ''}${verified ? ', signed in' : ''}`}
 				/>
 				<!-- The name selects the person, like the checkbox. Showing only their times on the grid
 				     is the eye button's job, so a stray click never changes what the heatmap means. -->
@@ -306,26 +306,31 @@
 				>
 					<Avatar id={person.id} name={person.name} class={dim ? 'opacity-55' : ''} />
 					<span class="flex min-w-0 flex-1 items-center gap-2">
+						<!-- The viewer's own name is a filled tag, so it's found without a separate "You". Dimmed,
+						     it goes soft rather than fading, so the name stays readable. -->
 						<span
 							dir="auto"
-							title={person.name}
-							class="truncate text-13 font-medium {dim ? 'text-fg-3' : ''} {role === 'skip' &&
-							!editing
+							title={you ? `${person.name} (you)` : person.name}
+							class="truncate text-13 {you
+								? `rounded-full px-2 font-semibold ${dim ? 'bg-accent-soft text-accent-fg' : 'bg-accent text-on-accent'}`
+								: `font-medium ${dim ? 'text-fg-3' : ''}`} {role === 'skip' && !editing
 								? 'line-through'
 								: ''}"
 						>
 							{person.name}
 						</span>
-						{#if you}
-							<span
-								class="shrink-0 rounded-full bg-accent px-2 text-11 font-semibold text-on-accent"
-								>You</span
-							>
-						{/if}
-						{#if manager}
-							<span class="shrink-0 text-11 font-medium text-fg-3" title={manager.title}
-								>{manager.text}</span
-							>
+						<!-- One mark for an account and an admin, so making someone an admin (or not) animates
+						     between the two: the same shield as the Make admin button. -->
+						{#if verified || manager === 'Admin'}
+							<AccountMark
+								class="-ml-1 size-3.5"
+								admin={manager === 'Admin'}
+								title={manager === 'Admin' ? 'Admin: manages this event' : verifiedTitle(person)}
+							/>
+						{:else if manager === 'Owner'}
+							<span class="-ml-1 shrink-0 text-fg-3" title="Owner: runs this event">
+								<Crown class="size-3.5" aria-hidden="true" />
+							</span>
 						{/if}
 						{#if added.has(person.id)}
 							<span

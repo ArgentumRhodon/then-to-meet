@@ -4,6 +4,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
+	import AccountMark from './AccountMark.svelte';
 	import { toast } from './toast.svelte';
 
 	/**
@@ -70,6 +71,11 @@
 			>
 				{#if toast.error}
 					<CircleAlert class="size-4 shrink-0" aria-hidden="true" />
+				{:else if toast.admin !== null}
+					<!-- Plays the change, as the people list does: the shield going on or coming off. -->
+					{#key toast.count}
+						<AccountMark class="size-4" admin={toast.admin} enter mono />
+					{/key}
 				{:else}
 					<Check class="size-4 shrink-0" aria-hidden="true" />
 				{/if}

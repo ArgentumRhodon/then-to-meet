@@ -18,3 +18,8 @@ ui-debug.log
 
 # Spacing audit output (scripts/spacing-audit.mjs)
 /spacing-audit
+.claude/
+
+# Working notes (kept locally, not in the repo)
+/HANDOFF.md
+/A11Y_DESIGN_AUDIT.md

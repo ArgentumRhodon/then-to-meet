@@ -91,7 +91,7 @@
 		<ul class="hidden border-r border-line p-2 sm:block" aria-label="People and their roles">
 			{#each event.people as person (person.id)}
 				{@const role = roleOf(roles, person.id)}
-				<li class="flex h-9 items-center gap-2 px-1.5">
+				<li class="flex h-9 items-center gap-2 px-2">
 					<Avatar
 						id={person.id}
 						name={person.name}
@@ -175,7 +175,7 @@
 					{/each}
 				</div>
 				<!-- Always its height, so the card doesn't move as the stripes come and go. -->
-				<p class="mt-2 flex h-3.5 items-center justify-end gap-1.5 text-11 text-fg-3">
+				<p class="mt-2 flex h-3.5 items-center justify-end gap-2 text-11 text-fg-3">
 					{#if anyPartial}
 						<span class="partial h-2.5 w-4 rounded-[2px]" style:--base={heatColor(3, 4)}></span>
 						All required free

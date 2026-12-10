@@ -54,11 +54,11 @@
 			</div>
 		{:else}
 			<ul class="card mt-8 divide-y divide-line text-15">
-				<li class="px-5 py-3.5">No ads, no analytics, and nothing sold.</li>
-				<li class="px-5 py-3.5">
+				<li class="px-5 py-4">No ads, no analytics, and nothing sold.</li>
+				<li class="px-5 py-4">
 					Other people see the name you put on an event, never your Google details.
 				</li>
-				<li class="px-5 py-3.5">You can delete your account and its events from Settings.</li>
+				<li class="px-5 py-4">You can delete your account and its events from Settings.</li>
 			</ul>
 
 			<section aria-labelledby="times">
@@ -243,6 +243,6 @@
 		color: var(--color-fg);
 	}
 	dd {
-		margin-top: 0.125rem;
+		margin-top: calc(var(--spacing) * 1);
 	}
 </style>

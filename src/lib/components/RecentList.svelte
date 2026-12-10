@@ -31,7 +31,7 @@
 </script>
 
 {#if items.length}
-	<ul class="space-y-0.5" bind:this={list}>
+	<ul class="space-y-1" bind:this={list}>
 		{#each items as item, index (item.id)}
 			<li class="group flex items-center gap-1 rounded-lg hover:bg-subtle">
 				<button
@@ -50,7 +50,7 @@
 					</span>
 				</button>
 				<button
-					class="btn btn-ghost btn-sm btn-icon mr-1.5 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+					class="btn btn-ghost btn-sm btn-icon mr-2 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
 					onclick={() => forget(item.id, index)}
 					aria-label="Remove {item.title} from recent events"
 					title="Remove from recent"

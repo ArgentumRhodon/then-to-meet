@@ -21,7 +21,7 @@
 
 <div class="relative" {@attach open ? dismissable(() => (open = false)) : undefined}>
 	<button
-		class="btn btn-secondary h-8 px-2.5 text-13"
+		class="btn btn-secondary h-8 px-3 text-13"
 		onclick={() => (open = !open)}
 		aria-expanded={open}
 		aria-haspopup="dialog"
@@ -34,7 +34,7 @@
 		<!-- Hangs left from the button in the top bar of narrow screens, and right from the top of
 		     the sidebar in the wide layout. -->
 		<div
-			class="popover absolute top-full right-0 z-30 mt-1.5 max-h-[calc(100dvh-8rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto p-3 lg:right-auto lg:left-0"
+			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto p-3 lg:right-auto lg:left-0"
 			role="dialog"
 			{@attach keepInView}
 			{@attach returnFocus}
@@ -42,7 +42,7 @@
 		>
 			<LinkInput onsubmit={go} autofocus />
 			{#if others}
-				<div class="-mx-1.5 mt-3 max-h-72 overflow-y-auto border-t border-line pt-2">
+				<div class="-mx-2 mt-3 max-h-72 overflow-y-auto border-t border-line pt-2">
 					<RecentList onopen={go} currentId={app.event?.id ?? null} />
 				</div>
 			{/if}

@@ -99,10 +99,10 @@
 					{/if}
 					{#if app.error}
 						<div
-							class="mt-3 flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
+							class="mt-3 flex items-start gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger"
 							role="alert"
 						>
-							<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+							<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 							<span>{app.error}</span>
 						</div>
 					{/if}

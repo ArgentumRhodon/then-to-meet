@@ -165,7 +165,7 @@
 		{#key days.length}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="preview mx-auto flex w-fit touch-none gap-1.5"
+				class="preview mx-auto flex w-fit touch-none gap-2"
 				aria-hidden="true"
 				bind:this={grid}
 				{@attach field}
@@ -194,7 +194,7 @@
 			>
 				{#each days as day, d (day.key)}
 					<div class="flex flex-col items-center gap-1" style:--d={d}>
-						<span class="mb-0.5 text-11 text-fg-3">{day.weekday}</span>
+						<span class="mb-1 text-11 text-fg-3">{day.weekday}</span>
 						<!-- Drawn like a heatmap day: a rounded column, its rows split by hairlines. -->
 						<span class="flex flex-col gap-px">
 							{#each { length: ROWS }, r (r)}

@@ -60,13 +60,13 @@
 	$effect(() => () => clearTimeout(undoTimer));
 
 	const chip = (on: boolean) =>
-		`inline-flex h-7 max-w-full items-center pointer-coarse:h-9 gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
+		`inline-flex h-7 max-w-full items-center pointer-coarse:h-9 gap-1 rounded-full px-3 text-xs font-medium transition-colors ${
 			on ? 'seg-on' : 'bg-subtle text-fg-2 hover:text-fg'
 		}`;
 </script>
 
 <div class="px-4 pt-2">
-	<div class="flex flex-wrap gap-1.5" role="group" aria-label="Show a group" data-tour="groups">
+	<div class="flex flex-wrap gap-2" role="group" aria-label="Show a group" data-tour="groups">
 		<button
 			class={chip(!app.viewLabel)}
 			aria-pressed={!app.viewLabel}
@@ -108,7 +108,7 @@
 			</button>
 		{/each}
 		<button
-			class="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-line-strong px-2.5 text-xs font-medium text-fg-2 hover:border-fg-3 hover:text-fg pointer-coarse:h-9"
+			class="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-xs font-medium text-fg-2 hover:border-fg-3 hover:text-fg pointer-coarse:h-9"
 			onclick={() => app.newGroup()}
 			title={app.selected.size
 				? 'Start a group with the people you selected'
@@ -122,7 +122,7 @@
 	<!-- Always in the page, so the deletion is announced as it appears. -->
 	<div aria-live="polite">
 		{#if deleted}
-			<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1.5 pr-1.5 pl-3">
+			<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1 pr-1 pl-3">
 				<p class="min-w-0 flex-1 truncate text-13 text-fg-2">{deleted.message}</p>
 				<button
 					class="btn btn-secondary btn-sm shrink-0"
@@ -144,7 +144,7 @@
 			<GroupEditor group={editing} {people} {ondelete} />
 		{/key}
 	{:else if app.onlySelected}
-		<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1.5 pr-1.5 pl-3">
+		<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1 pr-1 pl-3">
 			<p class="min-w-0 flex-1 truncate text-13 font-medium">{checkedNames}</p>
 			<button class="btn btn-secondary btn-sm shrink-0" onclick={() => app.newGroup()}>
 				<FolderPlus class="size-3.5 pointer-coarse:size-4.5" aria-hidden="true" />
@@ -152,7 +152,7 @@
 			</button>
 		</div>
 	{:else if active}
-		<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1.5 pr-1.5 pl-3">
+		<div class="mt-2 flex items-center gap-2 rounded-lg bg-subtle py-1 pr-1 pl-3">
 			<div class="min-w-0 flex-1">
 				<p class="truncate text-13 font-medium">{active.name}</p>
 				{#if !present.length}

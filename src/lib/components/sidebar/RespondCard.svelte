@@ -103,11 +103,11 @@
 		<h2 id="respond-card-title" class="text-base display">
 			{existing ? `Editing ${existing.name}’s times` : 'Adding your times'}
 		</h2>
-		<p class="mt-0.5 text-13 text-fg-2">Drag across the times you’re free {where}.</p>
+		<p class="mt-1 text-13 text-fg-2">Drag across the times you’re free {where}.</p>
 
 		<div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
 			<div>
-				<label for="respond-name" class="field-label mb-1.5">Your name</label>
+				<label for="respond-name" class="field-label mb-2">Your name</label>
 				<!-- Where an edit starts: focused as it opens, which on a narrow screen also brings the
 				     form into view. -->
 				<input
@@ -123,7 +123,7 @@
 					value={respond.name}
 					oninput={(e) => respond.setName(e.currentTarget.value)}
 				/>
-				<p id="respond-name-help" class="mt-1.5 text-xs text-fg-3">
+				<p id="respond-name-help" class="mt-2 text-xs text-fg-3">
 					{#if respond.guessedName && existing && respond.name === respond.guessedName}
 						<!-- An imported poll's roster, matched against the account's name. -->
 						Matched to your account’s name. Saving ties these times to your account. Not you? Type your
@@ -139,7 +139,7 @@
 				</p>
 			</div>
 			<div>
-				<label for="respond-password" class="field-label mb-1.5 flex! items-center gap-1.5">
+				<label for="respond-password" class="field-label mb-2 flex! items-center gap-2">
 					Password
 					{#if existing?.locked}
 						<Lock class="size-3" aria-label="This name has a password" />
@@ -160,7 +160,7 @@
 				/>
 				<p
 					id="respond-password-help"
-					class="mt-1.5 text-xs {respond.passwordError ? 'text-danger' : 'text-fg-3'}"
+					class="mt-2 text-xs {respond.passwordError ? 'text-danger' : 'text-fg-3'}"
 					role={respond.passwordError ? 'alert' : undefined}
 				>
 					{#if respond.passwordError}
@@ -202,8 +202,8 @@
 		</div>
 
 		{#if respond.error}
-			<p class="mt-3 flex items-start gap-1.5 text-13 text-danger" role="alert">
-				<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<p class="mt-3 flex items-start gap-2 text-13 text-danger" role="alert">
+				<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 				<span>{respond.error}</span>
 			</p>
 		{/if}
@@ -231,7 +231,7 @@
 					? 'Remove yourself and your times from this event?'
 					: `Remove ${existing.name} and their times from this event?`}
 			</p>
-			<div class="mt-2.5 flex justify-end gap-2">
+			<div class="mt-3 flex justify-end gap-2">
 				<button
 					type="button"
 					class="btn btn-secondary btn-sm"

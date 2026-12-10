@@ -129,8 +129,8 @@
 		</div>
 	</div>
 
-	<!-- The track reaches past its ends by half a handle, so a handle at midnight sits on it. -->
-	<div class="mt-4 px-2.5">
+	<!-- The track reaches past its ends by half a handle (the larger, touch one), so a handle at midnight sits on it. -->
+	<div class="mt-4 px-3">
 		<!-- A pointer shortcut only: the handles are the sliders, for keyboards and screen readers. -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div

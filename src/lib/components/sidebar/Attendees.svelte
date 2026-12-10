@@ -8,7 +8,7 @@
 
 <!-- The names are only in hover titles on screen, so the label carries them for screen readers. -->
 <div
-	class="flex items-center gap-1.5"
+	class="flex items-center gap-2"
 	role="img"
 	aria-label="{people.length} can make it: {formatList(people.map((p) => p.name))}"
 >

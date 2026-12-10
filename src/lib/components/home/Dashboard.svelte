@@ -83,7 +83,7 @@
 		<div class="min-w-0">
 			<h1 class="text-3xl display">Your events</h1>
 			<!-- Only said when there's something to act on. -->
-			<p class="mt-1.5 text-sm text-pretty text-fg-2 empty:hidden" aria-live="polite">
+			<p class="mt-2 text-sm text-pretty text-fg-2 empty:hidden" aria-live="polite">
 				{pending ? 'Loading your events…' : status}
 			</p>
 		</div>
@@ -115,10 +115,10 @@
 	{/if}
 	{#if app.error}
 		<div
-			class="mt-4 flex max-w-xl items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
+			class="mt-4 flex max-w-xl items-start gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger"
 			role="alert"
 		>
-			<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 			<span>{app.error}</span>
 		</div>
 	{/if}
@@ -183,7 +183,7 @@
 	{#if others.length}
 		<section class="mt-10" aria-labelledby="others-heading">
 			<h2 id="others-heading" class="mb-3 text-15 font-medium">More of your events</h2>
-			<ul class="card grid gap-0.5 p-1.5 sm:grid-cols-2">
+			<ul class="card grid gap-1 p-2 sm:grid-cols-2">
 				{#each others as event (event.id)}
 					<li>
 						<a
@@ -204,7 +204,7 @@
 								</span>
 							</span>
 							<span
-								class="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-11 font-medium text-fg-2"
+								class="shrink-0 rounded-full bg-subtle px-2 text-11 leading-5 font-medium text-fg-2"
 							>
 								{role(event)}
 							</span>

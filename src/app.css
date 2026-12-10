@@ -74,6 +74,16 @@
 	color-scheme: dark;
 }
 
+/* Spacing runs on a 4px grid: one step is 4px (p-1, gap-1), two is 8px (p-2), and every padding,
+   margin and gap is a whole number of steps. No half steps (p-1.5, mt-0.5), no arbitrary values
+   (mt-[3px]), and in plain CSS, calc(var(--spacing) * N). An icon that needs nudging onto a line of
+   text gets a box the height of that line (h-5 w-4) rather than a 2px margin. A 1px gap-px is
+   allowed where the background shows through as a hairline. `npm run lint:spacing` checks the
+   source; `npm run audit:spacing` checks the rendered pages. */
+@theme {
+	--spacing: 0.25rem;
+}
+
 @theme inline {
 	--font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -221,7 +231,7 @@
 		@apply size-9 px-0;
 	}
 	.btn-sm {
-		@apply h-7 gap-1.5 rounded-md px-2 text-xs;
+		@apply h-7 gap-2 rounded-md px-2 text-xs;
 	}
 	.btn-sm.btn-icon {
 		@apply size-7 px-0;

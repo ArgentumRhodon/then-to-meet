@@ -50,7 +50,7 @@
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				class="flex items-center gap-2 rounded-2xl bg-fg px-4 py-2 text-sm font-medium text-canvas shadow-pop {toast.action
-					? 'pointer-events-auto py-1.5 pr-1.5'
+					? 'pointer-events-auto py-1 pr-1'
 					: ''}"
 				transition:fly={{ y: 8, duration: prefersReducedMotion.current ? 0 : 160 }}
 				onpointerenter={() => toast.pause()}
@@ -76,7 +76,7 @@
 				{toast.message}
 				{#if toast.action}
 					<button
-						class="ml-1 shrink-0 rounded-full px-2.5 py-0.5 font-semibold text-canvas hover:bg-canvas/15 pointer-coarse:px-3.5 pointer-coarse:py-2"
+						class="ml-1 shrink-0 rounded-full px-3 py-1 font-semibold text-canvas hover:bg-canvas/15 pointer-coarse:px-4 pointer-coarse:py-2"
 						onclick={() => {
 							const { run } = toast.action!;
 							dismiss();

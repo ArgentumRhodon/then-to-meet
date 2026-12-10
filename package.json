@@ -19,7 +19,9 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check .",
-		"format": "prettier --write ."
+		"format": "prettier --write .",
+		"lint:spacing": "node scripts/spacing-lint.mjs",
+		"audit:spacing": "node scripts/spacing-audit.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^7.0.1",
@@ -28,6 +30,7 @@
 		"@tailwindcss/vite": "^4.3.3",
 		"@types/luxon": "^3.4.2",
 		"@types/node": "^22.5.4",
+		"playwright": "^1.65.2",
 		"prettier": "^3.1.1",
 		"prettier-plugin-svelte": "^4.1.1",
 		"prettier-plugin-tailwindcss": "^0.8.1",

@@ -32,7 +32,7 @@
 	</button>
 	{#if open}
 		<div
-			class="popover absolute top-full left-0 z-30 mt-1.5 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto"
+			class="popover absolute top-full left-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto"
 			role="dialog"
 			aria-label="Timezone"
 			{@attach keepInView}

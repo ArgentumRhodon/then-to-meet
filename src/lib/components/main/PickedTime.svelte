@@ -88,13 +88,13 @@
 				</p>
 			{/if}
 		</div>
-		<span class="flex -space-x-1.5 pt-1">
+		<span class="flex -space-x-2 pt-1">
 			{#each always.slice(0, 5) as person (person.id)}
 				<Avatar id={person.id} name={person.name} size={18} class="ring-2 ring-surface" />
 			{/each}
 		</span>
 		<button
-			class="btn btn-ghost btn-sm btn-icon -mt-0.5 -mr-1"
+			class="btn btn-ghost btn-sm btn-icon -mt-1 -mr-1"
 			onclick={async () => {
 				app.clearPick();
 				// The card goes away; carry on from the grid it was picked on.
@@ -110,9 +110,9 @@
 
 	{#if several}
 		<!-- Each time in its own row; only the ones someone misses say so. -->
-		<ul class="mt-2.5 divide-y divide-line rounded-lg border border-line bg-subtle/40">
+		<ul class="mt-3 divide-y divide-line rounded-lg border border-line bg-subtle/40">
 			{#each blocks as block (block.start)}
-				<li class="px-2.5 py-2 text-xs">
+				<li class="px-3 py-2 text-xs">
 					<div class="flex items-center gap-2">
 						<span class="min-w-0 flex-1 text-fg">
 							{formatDay(block.start, zone, event.weekly)} ·
@@ -152,13 +152,13 @@
 	{/if}
 
 	{#if !considered}
-		<p class="mt-1.5 text-xs text-fg-2">Everyone is skipped.</p>
+		<p class="mt-2 text-xs text-fg-2">Everyone is skipped.</p>
 	{:else if !misses.length}
-		<p class="mt-1.5 text-xs font-medium text-ok">
+		<p class="mt-2 text-xs font-medium text-ok">
 			Everyone can make {several ? 'every time' : 'it'}
 		</p>
 	{:else if !several}
-		<div class="mt-1.5">
+		<div class="mt-2">
 			<MissingList people={misses} total={considered} />
 		</div>
 	{/if}
@@ -171,7 +171,7 @@
 			)}, in {formatZone(app.zone, meetings[0].start)}.
 		</p>
 	{:else if several}
-		<label class="mt-1.5 flex items-center gap-2 text-xs text-fg-2 pointer-coarse:min-h-9">
+		<label class="mt-2 flex items-center gap-2 text-xs text-fg-2 pointer-coarse:min-h-9">
 			<input
 				type="checkbox"
 				class="size-3.5 accent-accent pointer-coarse:size-4"
@@ -183,7 +183,7 @@
 		<p class="mt-1 text-xs text-fg-3">Shift-click another time to add it.</p>
 	{/if}
 
-	<div class="mt-2.5 space-y-1.5">
+	<div class="mt-3 space-y-2">
 		<CalendarButtons {meetings} zone={app.zone}>
 			<button
 				class="btn btn-ghost btn-sm btn-icon"

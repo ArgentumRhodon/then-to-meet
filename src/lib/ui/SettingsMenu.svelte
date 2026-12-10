@@ -85,7 +85,7 @@
 
 <div class="relative" {@attach open ? dismissable(close) : undefined}>
 	<button
-		class="btn btn-secondary h-8 gap-1.5 px-2.5 text-13"
+		class="btn btn-secondary h-8 gap-2 px-3 text-13"
 		onclick={toggle}
 		aria-haspopup="menu"
 		aria-expanded={open}
@@ -96,7 +96,7 @@
 	</button>
 	{#if open}
 		<div
-			class="popover absolute top-full right-0 z-30 mt-1.5 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto"
+			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto"
 			role={view === 'main' ? 'menu' : undefined}
 			aria-label="Settings"
 			{@attach keepInView}
@@ -124,7 +124,7 @@
 								: 'Account'}
 						>
 							{#if accounts.user}
-								<div class="px-2.5 py-1.5">
+								<div class="px-3 py-2">
 									<span class="block truncate text-13">
 										{accounts.user.name ?? accounts.user.email}
 									</span>
@@ -133,7 +133,7 @@
 									{/if}
 								</div>
 								<button
-									class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:py-2.5"
+									class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:min-h-10"
 									role="menuitem"
 									disabled={accounts.busy}
 									onclick={signOut}
@@ -145,7 +145,7 @@
 									<span class="text-13">Sign out</span>
 								</button>
 								<button
-									class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:py-2.5"
+									class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:min-h-10"
 									role="menuitem"
 									disabled={accounts.busy}
 									onclick={askDelete}
@@ -158,7 +158,7 @@
 								</button>
 							{:else}
 								<button
-									class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:py-2.5"
+									class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle disabled:opacity-60 pointer-coarse:min-h-10"
 									role="menuitem"
 									disabled={accounts.busy}
 									onclick={signIn}
@@ -178,7 +178,7 @@
 					<div role="group" aria-label="Theme">
 						{#each OPTIONS as option (option.value)}
 							<button
-								class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+								class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 								role="menuitemradio"
 								aria-checked={theme.pref === option.value}
 								onclick={() => choose(option.value)}
@@ -202,7 +202,7 @@
 						<div role="group" aria-label="Timezone">
 							<button
 								bind:this={zoneItem}
-								class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-60 disabled:hover:bg-transparent pointer-coarse:py-2.5"
+								class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle disabled:opacity-60 disabled:hover:bg-transparent pointer-coarse:min-h-10"
 								role="menuitem"
 								disabled={weekly}
 								onclick={() => (view = 'timezone')}
@@ -229,7 +229,7 @@
 					<div class="my-1 border-t border-line" role="separator"></div>
 					<div role="group" aria-label="Help">
 						<button
-							class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+							class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 							role="menuitem"
 							onclick={takeTour}
 						>
@@ -237,7 +237,7 @@
 							<span class="flex-1 text-13"> Take tour </span>
 						</button>
 						<a
-							class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+							class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 							role="menuitem"
 							href="/privacy"
 							onclick={close}

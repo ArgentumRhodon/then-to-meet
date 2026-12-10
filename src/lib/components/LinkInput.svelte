@@ -47,7 +47,7 @@
 </script>
 
 <form
-	class="space-y-1.5"
+	class="space-y-2"
 	onsubmit={(e) => {
 		e.preventDefault();
 		submit(value);

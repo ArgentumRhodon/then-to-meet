@@ -175,9 +175,9 @@
 	<div role="status">
 		{#if newCount}
 			<div
-				class="mx-3 mb-2 flex items-start gap-2 rounded-lg bg-subtle py-2 pr-1.5 pl-3 text-xs text-fg-2"
+				class="mx-3 mb-2 flex items-start gap-2 rounded-lg bg-subtle py-2 pr-2 pl-3 text-xs text-fg-2"
 			>
-				<History class="mt-px size-3.5 shrink-0" aria-hidden="true" />
+				<History class="h-4 w-3.5 shrink-0" aria-hidden="true" />
 				<p class="min-w-0 flex-1">
 					Since your last visit:
 					{#if added.size}
@@ -224,9 +224,9 @@
 		</div>
 	{/if}
 
-	<div class="pt-1.5">
+	<div class="pt-2">
 		{#if editing}
-			<div class="flex h-9 items-center gap-2.5 px-4">
+			<div class="flex h-9 items-center gap-2 px-4">
 				<input
 					type="checkbox"
 					class="size-4 shrink-0 cursor-pointer accent-accent pointer-coarse:size-5"
@@ -265,7 +265,7 @@
 			<!-- The tour points at the first person to show what a role is, while roles are showing. -->
 			<li
 				data-tour={index === 0 && !editing ? 'person' : undefined}
-				class="group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors {pinned
+				class="group flex min-h-10 items-center gap-2 rounded-lg px-2 py-1 transition-colors pointer-coarse:min-h-11 {pinned
 					? 'bg-accent-soft/40 ring-1 ring-accent-strong ring-inset'
 					: selected
 						? 'bg-subtle'
@@ -285,13 +285,13 @@
 				<!-- Dimming is done with the text color and the avatar, not opacity on the name, so the
 				     name stays readable (4.5:1). -->
 				<button
-					class="ml-0.5 flex min-w-0 flex-1 items-center gap-2.5 self-stretch text-left pointer-coarse:-my-1.5"
+					class="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left pointer-coarse:-my-1"
 					aria-hidden="true"
 					tabindex={-1}
 					onclick={(e) => check(e, index)}
 				>
 					<Avatar id={person.id} name={person.name} class={dim ? 'opacity-55' : ''} />
-					<span class="flex min-w-0 flex-1 items-center gap-1.5">
+					<span class="flex min-w-0 flex-1 items-center gap-2">
 						<span
 							dir="auto"
 							title={person.name}
@@ -304,7 +304,7 @@
 						</span>
 						{#if you}
 							<span
-								class="shrink-0 rounded-full bg-accent px-1.5 text-11 font-semibold text-on-accent"
+								class="shrink-0 rounded-full bg-accent px-2 text-11 font-semibold text-on-accent"
 								>You</span
 							>
 						{/if}
@@ -313,12 +313,11 @@
 						{/if}
 						{#if added.has(person.id)}
 							<span
-								class="shrink-0 rounded-full bg-accent-soft px-1.5 text-11 font-semibold text-accent-fg"
+								class="shrink-0 rounded-full bg-accent-soft px-2 text-11 font-semibold text-accent-fg"
 								>New</span
 							>
 						{:else if updated.has(person.id)}
-							<span
-								class="shrink-0 rounded-full bg-warn-soft px-1.5 text-11 font-semibold text-warn"
+							<span class="shrink-0 rounded-full bg-warn-soft px-2 text-11 font-semibold text-warn"
 								>Updated</span
 							>
 						{/if}
@@ -340,7 +339,7 @@
 				<!-- Roles step aside while a group is edited, so every click in the list is about who's in it. -->
 				{#if !editing}
 					<button
-						class="h-6 shrink-0 rounded-full border px-2.5 text-11 font-medium transition-colors hover:border-line-strong pointer-coarse:h-8 pointer-coarse:px-3 pointer-coarse:text-xs {CHIP[
+						class="h-6 shrink-0 rounded-full border px-2 text-11 font-medium transition-colors hover:border-line-strong pointer-coarse:h-8 pointer-coarse:px-3 pointer-coarse:text-xs {CHIP[
 							role
 						]}"
 						onclick={() => app.setRole(person.id, NEXT[role])}
@@ -369,7 +368,7 @@
 	</ul>
 
 	{#if signIns.waiting.length || signIns.extras.length}
-		<div class="mx-4 mb-4 space-y-1.5 rounded-lg bg-subtle py-2 pr-1.5 pl-3 text-xs">
+		<div class="mx-4 mb-4 space-y-2 rounded-lg bg-subtle py-2 pr-2 pl-3 text-xs">
 			{#if signIns.waiting.length}
 				<div class="flex items-start gap-2">
 					<p class="min-w-0 flex-1 text-fg-2">
@@ -399,13 +398,13 @@
 			{#if signIns.extras.length}
 				<!-- Left out of the list and the reminder, but shown on request in case a match is wrong. -->
 				<details class="text-fg-2">
-					<summary class="cursor-pointer py-0.5 select-none hover:text-fg pointer-coarse:py-2">
+					<summary class="cursor-pointer py-1 select-none hover:text-fg pointer-coarse:py-2">
 						{signIns.extras.length} extra sign-in{signIns.extras.length === 1 ? '' : 's'} left out
 					</summary>
-					<p class="mt-1 mb-0.5">
+					<p class="mt-1 mb-1">
 						These signed in without adding times, but look like someone who did:
 					</p>
-					<ul class="space-y-0.5">
+					<ul class="space-y-1">
 						{#each signIns.extras as { person, like } (person.id)}
 							<li>
 								<span class="text-fg">{person.name}</span> → {like.name}

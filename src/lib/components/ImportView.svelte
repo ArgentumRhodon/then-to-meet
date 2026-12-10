@@ -116,7 +116,7 @@
 		<div class="card mt-6 p-4">
 			{#if error}
 				<div class="flex items-start gap-2 text-sm text-danger" role="alert">
-					<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+					<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 					<span class="flex-1">{error}</span>
 				</div>
 				<button class="btn btn-secondary btn-sm mt-3" onclick={load}>Try again</button>
@@ -126,7 +126,7 @@
 				<p class="truncate text-15 font-medium text-fg" dir="auto" title={poll.title}>
 					{poll.title}
 				</p>
-				<p class="mt-0.5 text-13 text-fg-2">{summary}</p>
+				<p class="mt-1 text-13 text-fg-2">{summary}</p>
 			{/if}
 		</div>
 

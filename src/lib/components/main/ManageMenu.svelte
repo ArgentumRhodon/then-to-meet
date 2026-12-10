@@ -85,7 +85,7 @@
 {#if (owner || admin) && app.event}
 	<div class="relative" {@attach open ? dismissable(() => (open = false)) : undefined}>
 		<button
-			class="btn btn-secondary h-8 gap-1.5 px-2.5 text-13"
+			class="btn btn-secondary h-8 gap-2 px-3 text-13"
 			onclick={() => (open = !open)}
 			aria-haspopup="menu"
 			bind:this={button}
@@ -98,7 +98,7 @@
 		</button>
 		{#if open}
 			<div
-				class="popover absolute top-full right-0 z-30 mt-1.5 max-h-[calc(100dvh-8rem)] w-60 overflow-y-auto p-1"
+				class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-60 overflow-y-auto p-1"
 				role="menu"
 				aria-label="Manage event"
 				{@attach keepInView}
@@ -106,7 +106,7 @@
 			>
 				{#if app.event.importedFrom}
 					<button
-						class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+						class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 						role="menuitem"
 						onclick={update}
 					>
@@ -120,7 +120,7 @@
 				{/if}
 				{#if admin}
 					<button
-						class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+						class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 						role="menuitem"
 						onclick={() => {
 							open = false;
@@ -136,7 +136,7 @@
 				{/if}
 				{#if owner}
 					<button
-						class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle disabled:opacity-50 disabled:hover:bg-transparent pointer-coarse:py-2.5"
+						class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle disabled:opacity-50 disabled:hover:bg-transparent pointer-coarse:min-h-10"
 						role="menuitem"
 						disabled={!heirs.length}
 						onclick={() => {
@@ -158,7 +158,7 @@
 						</span>
 					</button>
 					<button
-						class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-danger hover:bg-subtle pointer-coarse:py-2.5"
+						class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left text-danger hover:bg-subtle pointer-coarse:min-h-10"
 						role="menuitem"
 						onclick={() => {
 							open = false;
@@ -174,7 +174,7 @@
 				{/if}
 				<div class="my-1 border-t border-line" role="separator"></div>
 				<button
-					class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+					class="flex min-h-8 w-full items-center gap-3 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 					role="menuitem"
 					onclick={() => {
 						open = false;

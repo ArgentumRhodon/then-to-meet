@@ -48,31 +48,31 @@
 	<form onsubmit={transfer}>
 		<header class="border-b border-line px-5 py-4">
 			<h2 id="transfer-title" class="text-base font-semibold tracking-tight">Transfer ownership</h2>
-			<p class="mt-0.5 text-13 text-fg-2">
+			<p class="mt-1 text-13 text-fg-2">
 				The new owner can delete the event and remove people. You no longer can.
 			</p>
 		</header>
 
-		<fieldset class="max-h-72 space-y-0.5 overflow-y-auto px-3 py-3">
+		<fieldset class="max-h-72 space-y-1 overflow-y-auto px-3 py-3">
 			<legend class="sr-only">New owner</legend>
 			{#each candidates as person (person.id)}
 				<label
-					class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-subtle has-checked:bg-accent-soft"
+					class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 hover:bg-subtle has-checked:bg-accent-soft"
 				>
 					<input type="radio" name="new-owner" value={person.uid} bind:group={chosen} />
 					<Avatar id={person.id} name={person.name} size={28} />
 					<span class="min-w-0 flex-1 truncate text-sm">{person.name}</span>
 				</label>
 			{/each}
-			<p class="px-2.5 pt-2 text-xs text-fg-3">
+			<p class="px-3 pt-2 text-xs text-fg-3">
 				Only people who added their times while signed in are listed.
 			</p>
 		</fieldset>
 
 		<footer class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
 			{#if error}
-				<p class="flex min-w-0 flex-1 items-start gap-1.5 text-13 text-danger" role="alert">
-					<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<p class="flex min-w-0 flex-1 items-start gap-2 text-13 text-danger" role="alert">
+					<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 					<span>{error}</span>
 				</p>
 			{:else}

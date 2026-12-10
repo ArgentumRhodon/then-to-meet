@@ -30,10 +30,10 @@
 		/>
 	</button>
 	{#if open}
-		<ul class="mt-1.5 flex flex-wrap gap-1">
+		<ul class="mt-2 flex flex-wrap gap-1">
 			<!-- By position: two people can share a name, or both be unknown ('?'). -->
 			{#each people as person, i (i)}
-				<li class="rounded-full px-2 py-0.5 {roleChip(person.role)}">
+				<li class="rounded-full px-2 leading-5 {roleChip(person.role)}">
 					{person.name}{#if person.role === 'optional'}<span class="sr-only">
 							(optional)</span
 						>{/if}{#if person.note}<span class="text-fg-3"> · {person.note}</span>{/if}

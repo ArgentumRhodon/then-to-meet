@@ -84,7 +84,7 @@
 				closeEvent();
 			}}
 		/>
-		<div class="ml-auto flex items-center gap-1.5">
+		<div class="ml-auto flex items-center gap-2">
 			<EventSwitcher />
 			<!-- On narrow screens this bar is the top of the page, so the settings menu sits here; the
 			     wide layout puts it in the event header. -->

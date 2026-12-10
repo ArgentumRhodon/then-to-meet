@@ -81,8 +81,8 @@
 
 {#if canRemove || passwordPerson}
 	<!-- Changes to people themselves, not to how they're viewed, so they sit apart from the rest. -->
-	<div class="space-y-1 border-t border-line pt-1.5">
-		<div class="grid grid-cols-2 gap-1.5">
+	<div class="space-y-1 border-t border-line pt-2">
+		<div class="grid grid-cols-2 gap-2">
 			{#if passwordPerson}
 				<button
 					class="btn btn-secondary btn-sm w-full"

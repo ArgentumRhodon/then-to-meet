@@ -73,18 +73,18 @@
 	</button>
 	{#if open}
 		<div
-			class="popover absolute top-full right-0 z-30 mt-1.5 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto p-1"
+			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto p-1"
 			role="menu"
 			aria-label="Share"
 			{@attach keepInView}
 			{@attach menu(() => (open = false))}
 		>
 			<button
-				class="flex w-full gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-subtle"
+				class="flex w-full gap-3 rounded-lg p-3 text-left hover:bg-subtle"
 				role="menuitem"
 				onclick={copyLink}
 			>
-				<Link class="mt-0.5 size-4 shrink-0 text-fg-2" aria-hidden="true" />
+				<Link class="h-5 w-4 shrink-0 text-fg-2" aria-hidden="true" />
 				<span>
 					<span class="block text-13 font-medium">Copy link</span>
 					<span class="block text-xs text-fg-3"
@@ -95,11 +95,11 @@
 				</span>
 			</button>
 			<button
-				class="flex w-full gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-subtle"
+				class="flex w-full gap-3 rounded-lg p-3 text-left hover:bg-subtle"
 				role="menuitem"
 				onclick={copySummary}
 			>
-				<FileText class="mt-0.5 size-4 shrink-0 text-fg-2" aria-hidden="true" />
+				<FileText class="h-5 w-4 shrink-0 text-fg-2" aria-hidden="true" />
 				<span>
 					<span class="block text-13 font-medium">Copy summary</span>
 					<span class="block text-xs text-fg-3"
@@ -110,12 +110,12 @@
 			{#if shorter}
 				<div class="my-1 border-t border-line" role="separator"></div>
 				<button
-					class="flex w-full gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-subtle disabled:opacity-60"
+					class="flex w-full gap-3 rounded-lg p-3 text-left hover:bg-subtle disabled:opacity-60"
 					role="menuitem"
 					disabled={accounts.busy}
 					onclick={signInForShorter}
 				>
-					<LogIn class="mt-0.5 size-4 shrink-0 text-fg-2" aria-hidden="true" />
+					<LogIn class="h-5 w-4 shrink-0 text-fg-2" aria-hidden="true" />
 					<span>
 						<span class="block text-13 font-medium">Sign in for a shorter link</span>
 						<span class="block text-xs text-fg-3 tabular-nums"

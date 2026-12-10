@@ -136,7 +136,8 @@
 					{event.title}
 				</h1>
 				{#if event.id === DEMO_ID}
-					<span class="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-11 font-medium text-warn"
+					<span
+						class="shrink-0 rounded-full bg-warn-soft px-2 text-11 leading-5 font-medium text-warn"
 						>Demo</span
 					>
 				{/if}
@@ -151,7 +152,7 @@
 				</button>
 			</div>
 			<!-- Wraps rather than truncating, so the timezone (a button with a popup) is never cut off. -->
-			<div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-13 text-fg-2" bind:this={meta}>
+			<div class="mt-1 flex flex-wrap items-center gap-x-2 text-13 text-fg-2" bind:this={meta}>
 				<p>
 					{event.people.length}
 					{event.people.length === 1 ? 'person' : 'people'} responded · {range}
@@ -171,7 +172,7 @@
 					<!-- The dot wraps with the zone, so a line never ends on it. Nor does one start with
 					     it: see zoneShift. -->
 					<span
-						class="relative inline-flex items-center gap-1.5"
+						class="relative inline-flex items-center gap-2"
 						data-zone
 						style:left={zoneShift ? `${-zoneShift}px` : undefined}
 					>
@@ -181,11 +182,11 @@
 				{/if}
 			</div>
 		</div>
-		<div class="flex flex-wrap items-center gap-1.5">
+		<div class="flex flex-wrap items-center gap-2">
 			<ManageMenu />
 			{#if w2mId}
 				<a
-					class="btn btn-secondary h-8 gap-1.5 px-2.5 text-13"
+					class="btn btn-secondary h-8 gap-2 px-3 text-13"
 					href={eventUrl(w2mId)}
 					target="_blank"
 					rel="noopener noreferrer"
@@ -208,10 +209,10 @@
 			class="mt-3 flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-13 text-danger"
 			role="alert"
 		>
-			<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 			<span class="flex-1">{app.error}</span>
 			<button
-				class="-my-1 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded hover:bg-danger/10 pointer-coarse:-my-2 pointer-coarse:size-9"
+				class="-my-1 -mr-2 flex size-6 shrink-0 items-center justify-center rounded hover:bg-danger/10 pointer-coarse:-my-2 pointer-coarse:size-9"
 				onclick={() => (app.error = null)}
 				aria-label="Dismiss"
 			>
@@ -226,7 +227,7 @@
 		display: inline-block;
 		width: 0.4rem;
 		height: 0.4rem;
-		margin-right: 0.15rem;
+		margin-right: calc(var(--spacing) * 1);
 		border-radius: 9999px;
 		background: var(--ok);
 		vertical-align: middle;

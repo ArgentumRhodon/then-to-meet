@@ -137,7 +137,7 @@
 			<!-- Checked by `create`, which also covers the days and hours a browser can't check. -->
 			<form class="mt-8 space-y-7" novalidate onsubmit={create} bind:this={form}>
 				<div>
-					<label for="event-title" class="field-label mb-1.5">Event name</label>
+					<label for="event-title" class="field-label mb-2">Event name</label>
 					<input
 						id="event-title"
 						class="input"
@@ -158,15 +158,15 @@
 						: ''}"
 				>
 					<fieldset class="col-span-full min-w-0">
-						<legend class="field-label mb-1.5">Days</legend>
+						<legend class="field-label mb-2">Days</legend>
 						<div
-							class="inline-flex rounded-lg border border-line bg-surface p-0.5"
+							class="inline-flex rounded-lg border border-line bg-surface p-1"
 							role="radiogroup"
 							aria-label="Kind of event"
 						>
 							{#each [{ value: 'dates', label: 'Specific dates' }, { value: 'weekly', label: 'Days of the week' }] as option (option.value)}
 								<label
-									class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors not-has-[:checked]:text-fg-2 not-has-[:checked]:hover:text-fg has-[:checked]:bg-fg has-[:checked]:text-canvas has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface"
+									class="cursor-pointer rounded-md px-3 py-1 text-sm font-medium transition-colors not-has-[:checked]:text-fg-2 not-has-[:checked]:hover:text-fg has-[:checked]:bg-fg has-[:checked]:text-canvas has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface"
 								>
 									<input
 										class="sr-only"
@@ -193,7 +193,7 @@
 					{/if}
 
 					<fieldset class="mt-3 min-w-0 {kind === 'dates' ? 'sm:mt-0' : ''}">
-						<legend class="field-label mb-1.5">Times</legend>
+						<legend class="field-label mb-2">Times</legend>
 						<div
 							class="grid gap-4 {kind === 'weekly'
 								? 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:gap-x-6'
@@ -240,10 +240,10 @@
 
 				{#if error}
 					<div
-						class="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger"
+						class="flex items-start gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger"
 						role="alert"
 					>
-						<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+						<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 						<span>{error}</span>
 					</div>
 				{/if}

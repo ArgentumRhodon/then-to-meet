@@ -58,15 +58,15 @@
 	{#if groups.unavailable.length}
 		{#if app.attendance?.partial[slot]}
 			<p class="mt-3 text-13 font-medium text-ok">All required can make it</p>
-			<p class="mt-2 mb-1.5 text-xs text-fg-2">Optional, can’t make it</p>
+			<p class="mt-2 mb-2 text-xs text-fg-2">Optional, can’t make it</p>
 		{:else}
-			<p class="mt-3 mb-1.5 text-xs text-fg-2">Can’t make it</p>
+			<p class="mt-3 mb-2 text-xs text-fg-2">Can’t make it</p>
 		{/if}
 		<ul class="space-y-1">
 			{#each shown as person (person.id)}
 				<li class="flex items-center gap-2 text-13">
 					<Avatar id={person.id} name={person.name} size={18} />
-					<span dir="auto" class="truncate rounded-full px-2 py-0.5 {roleChip(person.role)}"
+					<span dir="auto" class="truncate rounded-full px-2 leading-5 {roleChip(person.role)}"
 						>{person.name}{#if person.role === 'optional'}<span class="sr-only">
 								(optional)</span
 							>{/if}</span

@@ -4,10 +4,10 @@
 	import { app } from '$lib/state/app.svelte';
 </script>
 
-<div class="space-y-1.5">
+<div class="space-y-2">
 	<span id="duration-label" class="block text-13 text-fg-2">Meeting length</span>
 	<div
-		class="grid grid-cols-3 rounded-lg bg-subtle p-0.5 sm:grid-cols-6"
+		class="grid grid-cols-3 rounded-lg bg-subtle p-1 sm:grid-cols-6"
 		role="group"
 		aria-labelledby="duration-label"
 	>

@@ -99,12 +99,12 @@
 					{item.title}
 				</a>
 			</h3>
-			<p class="mt-0.5 truncate text-xs text-fg-3">
+			<p class="mt-1 truncate text-xs text-fg-3">
 				{[days, opened && `Opened ${opened}`].filter(Boolean).join(' · ')}
 			</p>
 		</div>
 		<button
-			class="btn btn-ghost btn-sm btn-icon relative z-10 -mt-1 -mr-1.5 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
+			class="btn btn-ghost btn-sm btn-icon relative z-10 -mt-1 -mr-2 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
 			onclick={onforget}
 			aria-label="Remove {item.title} from recent events"
 			title="Remove from recent"
@@ -119,10 +119,10 @@
 		<div class="pointer-events-none mt-3 {ended ? 'opacity-60' : ''}">
 			<MiniHeatmap heat={overview.heat} label="When people are free, {days}" />
 		</div>
-		<div class="mt-3 flex items-start gap-2.5">
+		<div class="mt-3 flex items-start gap-2">
 			{#if next}
 				{@const when = describeTime(overview, next)}
-				<CalendarCheck class="mt-0.5 size-4 shrink-0 text-accent-fg" aria-hidden="true" />
+				<CalendarCheck class="h-5 w-4 shrink-0 text-accent-fg" aria-hidden="true" />
 				<div class="min-w-0">
 					<p class="text-13 font-medium text-fg">
 						<span class="sr-only">Best time: </span>{when.day} · {when.time}
@@ -130,10 +130,10 @@
 							<span class="font-normal text-fg-3">({zonePlace(overview.zone)})</span>
 						{/if}
 					</p>
-					<p class="mt-0.5 text-xs text-fg-2">{fit(overview, next.free)}</p>
+					<p class="mt-1 text-xs text-fg-2">{fit(overview, next.free)}</p>
 				</div>
 			{:else}
-				<CalendarX class="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden="true" />
+				<CalendarX class="h-5 w-4 shrink-0 text-fg-3" aria-hidden="true" />
 				<p class="text-13 text-fg-2">{nothing(overview)}</p>
 			{/if}
 		</div>
@@ -147,24 +147,24 @@
 	{/if}
 
 	{#if overview?.responded === false && !ended}
-		<p class="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-warn">
+		<p class="mt-3 flex items-center gap-2 text-xs font-medium text-warn">
 			<PencilLine class="size-3.5 shrink-0" aria-hidden="true" />
 			You haven't added your times
 		</p>
 	{/if}
 
-	<div class="mt-auto flex flex-wrap items-center gap-1.5 pt-3 text-xs text-fg-2">
+	<div class="mt-auto flex flex-wrap items-center gap-2 pt-3 text-xs text-fg-2">
 		<span class="mr-1 inline-flex items-center gap-1">
 			<Users class="size-3.5 text-fg-3" aria-hidden="true" />
 			{plural(people, 'person', 'people')}
 		</span>
 		{#if joined}
-			<span class="rounded-full bg-accent-soft px-2 py-0.5 text-11 font-semibold text-accent-fg">
+			<span class="rounded-full bg-accent-soft px-2 text-11 leading-5 font-semibold text-accent-fg">
 				{joined} new
 			</span>
 		{/if}
 		{#if role}
-			<span class="rounded-full bg-subtle px-2 py-0.5 text-11 font-medium">{role}</span>
+			<span class="rounded-full bg-subtle px-2 text-11 leading-5 font-medium">{role}</span>
 		{/if}
 		{#if !isNativeEventId(item.id)}
 			<!-- A poll opened before polls had to be imported: opening it now offers the import. -->

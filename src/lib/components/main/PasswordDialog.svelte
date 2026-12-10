@@ -60,7 +60,7 @@
 
 		<div class="space-y-4 px-5 py-4">
 			<div>
-				<label for="password-current" class="field-label mb-1.5">Current password</label>
+				<label for="password-current" class="field-label mb-2">Current password</label>
 				<PasswordInput
 					id="password-current"
 					autocomplete="current-password"
@@ -72,14 +72,14 @@
 					oninput={() => (currentError = null)}
 				/>
 				{#if currentError}
-					<p id="password-current-error" class="mt-1.5 text-xs text-danger" role="alert">
+					<p id="password-current-error" class="mt-2 text-xs text-danger" role="alert">
 						{currentError}
 					</p>
 				{/if}
 			</div>
 
 			<div>
-				<label for="password-new" class="field-label mb-1.5">New password</label>
+				<label for="password-new" class="field-label mb-2">New password</label>
 				<PasswordInput
 					id="password-new"
 					autocomplete="new-password"
@@ -87,7 +87,7 @@
 					aria-describedby="password-new-help"
 					bind:value={next}
 				/>
-				<p id="password-new-help" class="mt-1.5 text-xs text-fg-3">
+				<p id="password-new-help" class="mt-2 text-xs text-fg-3">
 					Forgot it? The event’s owner can remove this name so it can be added again.
 				</p>
 			</div>
@@ -95,8 +95,8 @@
 
 		<footer class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
 			{#if error}
-				<p class="flex min-w-0 flex-1 items-start gap-1.5 text-13 text-danger" role="alert">
-					<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<p class="flex min-w-0 flex-1 items-start gap-2 text-13 text-danger" role="alert">
+					<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 					<span>{error}</span>
 				</p>
 			{:else}

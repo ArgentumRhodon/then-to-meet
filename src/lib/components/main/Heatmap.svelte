@@ -581,7 +581,7 @@
 		{#if spotlit}
 			<!-- Loud on purpose: the grid switches to one color, and that needs explaining at a glance. -->
 			<div
-				class="-my-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-accent/60 bg-accent-soft py-1 pr-1 pl-1"
+				class="-my-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-accent/60 bg-accent-soft py-1 pr-1 pl-1"
 			>
 				<span class="flex min-w-0 items-center gap-2">
 					<Avatar id={spotlit.id} name={spotlit.name} size={24} />
@@ -613,7 +613,7 @@
 		{:else}
 			<span class="flex items-center gap-2">
 				<span>0</span>
-				<span class="flex gap-0.5" aria-hidden="true">
+				<span class="flex gap-px" aria-hidden="true">
 					{#each legendSteps as color, i (i)}
 						<span class="h-3 w-4 rounded-sm first:rounded-l last:rounded-r" style:background={color}
 						></span>
@@ -621,7 +621,7 @@
 				</span>
 				<span class="tabular">{app.attendance?.total ?? 0} available</span>
 				{#if anyPartial}
-					<span class="flex items-center gap-1.5 text-fg-3">
+					<span class="flex items-center gap-2 text-fg-3">
 						<span
 							class="partial-swatch h-3 w-4 rounded-sm"
 							style:--base={heatColor(3, 4)}
@@ -691,7 +691,7 @@
 		>
 			<!-- Backs the header across the column gaps and grid edges, where an outline's glow would show. -->
 			<div
-				class="sticky top-0 z-[9] -mx-1.5 bg-page"
+				class="sticky top-0 z-[9] -mx-2 bg-page"
 				style:grid-row="1"
 				style:grid-column="1 / -1"
 			></div>

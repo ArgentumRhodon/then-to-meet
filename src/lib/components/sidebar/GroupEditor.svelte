@@ -70,8 +70,8 @@
 	};
 </script>
 
-<div class="mt-2 rounded-lg bg-subtle p-1.5 pl-2">
-	<div class="flex items-center gap-1.5">
+<div class="mt-2 rounded-lg bg-subtle p-2">
+	<div class="flex items-center gap-2">
 		<input
 			class="input h-8 min-w-0 flex-1 text-13 font-medium pointer-coarse:text-base"
 			aria-label="Group name"

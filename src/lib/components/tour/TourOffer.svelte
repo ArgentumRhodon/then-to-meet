@@ -22,7 +22,7 @@
 		transition:slide={{ duration: prefersReducedMotion.current ? 0 : 200 }}
 	>
 		<!-- Centered as one group, so on a wide screen the buttons stay beside the question. -->
-		<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 py-2">
+		<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2">
 			<p class="flex min-w-0 items-center gap-2 text-sm text-pretty">
 				<Compass class="size-4.5 shrink-0 text-fg-2" aria-hidden="true" />
 				<span id="{id}-title">New here? The tour takes a minute.</span>

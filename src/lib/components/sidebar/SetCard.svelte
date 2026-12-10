@@ -83,7 +83,7 @@
 >
 	<div>
 		<button
-			class="w-full px-3.5 pt-2.5 text-left {stepping ? 'pb-1.5' : 'pb-2.5'}"
+			class="w-full px-3 pt-3 text-left {stepping ? 'pb-2' : 'pb-3'}"
 			aria-expanded={pinned}
 			onclick={toggle}
 			onfocus={() => (app.hoveredSet = set)}
@@ -98,7 +98,7 @@
 			</span>
 			{#if !stepping}
 				<span
-					class="mt-0.5 block font-semibold tracking-tight tabular {set.spread === 0
+					class="mt-1 block font-semibold tracking-tight tabular {set.spread === 0
 						? 'text-15'
 						: 'text-13'}"
 				>
@@ -114,16 +114,16 @@
 		</button>
 		<!-- Closed, the whole window; open with room to move, the meetings its arrows have picked. -->
 		{#if stepping}
-			<div class="px-2.5 pb-2.5">
+			<div class="px-3 pb-3">
 				<StartStepper label={times} {position} count={positions} />
 			</div>
 		{/if}
 	</div>
 
 	{#if pinned}
-		<div class="space-y-2.5 border-t border-line px-3.5 pt-2.5 pb-3">
+		<div class="space-y-3 border-t border-line p-3">
 			<Attendees people={always} />
-			<ul class="space-y-2.5">
+			<ul class="space-y-3">
 				{#each set.sessions as session, i (session.id)}
 					{@const start = starts[i]}
 					<li class="space-y-1">

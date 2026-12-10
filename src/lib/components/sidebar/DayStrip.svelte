@@ -42,11 +42,11 @@
 		);
 </script>
 
-<div class="rounded-lg bg-canvas p-2.5">
-	<p class="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 text-11 text-fg-3">
+<div class="rounded-lg bg-canvas p-2">
+	<p class="mb-2 flex flex-wrap items-center justify-between gap-x-3 text-11 text-fg-3">
 		<span>{day.weekday}{day.date ? `, ${day.date}` : ''} at a glance</span>
 		{#if anyPartial}
-			<span class="flex items-center gap-1.5">
+			<span class="flex items-center gap-2">
 				<span
 					class="partial h-2.5 w-4 rounded-[2px]"
 					style:--base={heatColor(3, 4)}
@@ -56,7 +56,7 @@
 			</span>
 		{/if}
 	</p>
-	<div class="flex gap-1.5">
+	<div class="flex gap-2">
 		{#each segments as segment (segment[0])}
 			{@const inside = segment.filter((s) => s >= block.startSlot && s <= block.endSlot)}
 			<div class="min-w-0" style:flex-grow={segment.length} style:flex-basis="0">

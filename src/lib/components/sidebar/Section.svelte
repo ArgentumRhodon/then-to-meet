@@ -36,7 +36,7 @@
 {#snippet label()}
 	<span id="{id}-title" class="text-13 font-semibold text-fg">{title}</span>
 	{#if count !== undefined}
-		<span class="rounded-full bg-subtle px-1.5 py-px text-11 font-medium text-fg-2 tabular">
+		<span class="rounded-full bg-subtle px-2 text-11 leading-5 font-medium text-fg-2 tabular">
 			{count}
 		</span>
 	{/if}
@@ -48,7 +48,7 @@
 			<!-- The heading holds the button, not the other way round: a button can't contain one. -->
 			<h2>
 				<button
-					class="-ml-1 flex h-10 items-center gap-1.5 rounded-md px-1 text-left"
+					class="-ml-1 flex h-10 items-center gap-2 rounded-md px-1 text-left"
 					aria-expanded={open}
 					aria-controls={open ? `${id}-body` : undefined}
 					data-tour-toggle={tour}
@@ -62,7 +62,7 @@
 				</button>
 			</h2>
 		{:else}
-			<h2 class="flex items-center gap-1.5">{@render label()}</h2>
+			<h2 class="flex items-center gap-2">{@render label()}</h2>
 		{/if}
 		{#if note && !open}
 			<span class="min-w-0 truncate text-xs text-fg-3">{note}</span>

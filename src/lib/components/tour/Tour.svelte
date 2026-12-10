@@ -211,13 +211,13 @@
 				<!-- Read out as a whole on each step; focus stays on Next, so there's nothing else to say it. -->
 				<div class="min-w-0 flex-1" aria-live="polite" aria-atomic="true">
 					<h2 id="{id}-title" class="text-base display">{step.title}</h2>
-					<p id="{id}-body" class="mt-1.5 text-sm text-pretty text-fg-2">
+					<p id="{id}-body" class="mt-2 text-sm text-pretty text-fg-2">
 						{fill(step.body, coarse.current)}
 					</p>
 					<span class="sr-only">Step {index + 1} of {steps.length}</span>
 				</div>
 				<button
-					class="btn btn-ghost btn-icon -mt-1.5 -mr-2 size-7 shrink-0"
+					class="btn btn-ghost btn-icon -mt-2 -mr-2 size-7 shrink-0"
 					onclick={() => dialog?.close()}
 					aria-label="End the tour"
 					title="End the tour (Esc)"

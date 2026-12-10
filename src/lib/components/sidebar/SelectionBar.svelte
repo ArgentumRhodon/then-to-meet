@@ -91,7 +91,7 @@
 </script>
 
 <div
-	class="flex min-h-9 items-center gap-2.5 px-4 py-1 pointer-coarse:min-h-11"
+	class="flex min-h-9 items-center gap-2 px-4 py-1 pointer-coarse:min-h-11"
 	data-tour={tourSteps}
 >
 	<input
@@ -115,8 +115,8 @@
 </div>
 
 {#if count}
-	<div class="mx-3 mb-1 space-y-1.5 rounded-lg border border-line bg-subtle p-2">
-		<div class="grid grid-cols-2 gap-1.5">
+	<div class="mx-3 mb-1 space-y-2 rounded-lg border border-line bg-subtle p-2">
+		<div class="grid grid-cols-2 gap-2">
 			<!-- A quick look at just these people, like a group without saving one. -->
 			<button
 				class="btn btn-sm w-full {app.onlySelected ? 'btn-primary' : 'btn-secondary'}"
@@ -155,7 +155,7 @@
 						{#each groups.items as group (group.id)}
 							{@const n = inGroup(group)}
 							<button
-								class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-13 hover:bg-subtle pointer-coarse:py-2.5"
+								class="flex min-h-8 w-full items-center gap-2 rounded-md px-3 py-1 text-left text-13 hover:bg-subtle pointer-coarse:min-h-10"
 								role="menuitemcheckbox"
 								aria-checked={n === count ? 'true' : n ? 'mixed' : 'false'}
 								onclick={() => toggleIn(group)}
@@ -185,7 +185,7 @@
 								role="separator"
 							></div>{/if}
 						<button
-							class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-13 font-medium text-accent-fg hover:bg-subtle pointer-coarse:py-2.5"
+							class="flex min-h-8 w-full items-center gap-2 rounded-md px-3 py-1 text-left text-13 font-medium text-accent-fg hover:bg-subtle pointer-coarse:min-h-10"
 							role="menuitem"
 							onclick={() => {
 								groupMenu = false;
@@ -202,7 +202,7 @@
 			</div>
 		</div>
 		<div
-			class="grid grid-cols-3 gap-0.5 rounded-lg bg-surface p-0.5 ring-1 ring-line"
+			class="grid grid-cols-3 gap-1 rounded-lg bg-surface p-1 ring-1 ring-line"
 			role="group"
 			aria-label="Role for selected people"
 		>

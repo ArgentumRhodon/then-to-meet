@@ -80,7 +80,7 @@
 		<h2 id="delete-account-title" class="text-base font-semibold tracking-tight">
 			Delete your account?
 		</h2>
-		<div id="delete-account-body" class="mt-1.5 text-sm text-fg-2">
+		<div id="delete-account-body" class="mt-2 text-sm text-fg-2">
 			<p>This removes, for good:</p>
 			<ul class="mt-2 list-disc space-y-1 pl-5 marker:text-fg-3" aria-busy={!counted}>
 				<li>Your saved settings and your list of events</li>
@@ -116,8 +116,8 @@
 			</p>
 		</div>
 		{#if error}
-			<p class="mt-3 flex items-start gap-1.5 text-13 text-danger" role="alert">
-				<CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<p class="mt-3 flex items-start gap-2 text-13 text-danger" role="alert">
+				<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
 				<span>{error}</span>
 			</p>
 		{/if}

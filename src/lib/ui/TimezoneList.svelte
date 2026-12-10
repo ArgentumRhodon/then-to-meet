@@ -56,7 +56,7 @@
 		<li>
 			<button
 				aria-current={zone === app.zone ? 'true' : undefined}
-				class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-subtle pointer-coarse:py-2.5"
+				class="flex min-h-8 w-full items-center gap-2 rounded-md px-3 py-1 text-left hover:bg-subtle pointer-coarse:min-h-10"
 				onclick={() => choose(zone)}
 			>
 				<span class="min-w-0 flex-1">
@@ -77,6 +77,6 @@
 			</button>
 		</li>
 	{:else}
-		<li class="px-2.5 py-3 text-13 text-fg-3">No timezones match.</li>
+		<li class="px-3 py-3 text-13 text-fg-3">No timezones match.</li>
 	{/each}
 </ul>

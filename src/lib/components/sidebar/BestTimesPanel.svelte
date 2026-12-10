@@ -131,10 +131,10 @@
 				data-tour="length"
 			>
 				<DurationPicker />
-				<div class="space-y-1.5">
+				<div class="space-y-2">
 					<span id="per-week-label" class="block text-13 text-fg-2">Meetings a week</span>
 					<div
-						class="grid grid-cols-3 rounded-lg bg-subtle p-0.5"
+						class="grid grid-cols-3 rounded-lg bg-subtle p-1"
 						role="group"
 						aria-labelledby="per-week-label"
 					>
@@ -156,7 +156,7 @@
 
 			{#if app.viewLabel}
 				<button
-					class="inline-flex h-7 max-w-full items-center gap-1 rounded-lg bg-subtle pr-2 pl-2.5 text-xs font-medium text-fg pointer-coarse:h-9"
+					class="inline-flex h-7 max-w-full items-center gap-1 rounded-lg bg-subtle pr-2 pl-3 text-xs font-medium text-fg pointer-coarse:h-9"
 					onclick={() => app.showEveryone()}
 					title="Show times for everyone"
 				>
@@ -249,7 +249,7 @@
 					</ul>
 					{#if group.items.length > LIMIT}
 						<button
-							class="btn btn-ghost btn-sm mt-1.5 w-full"
+							class="btn btn-ghost btn-sm mt-2 w-full"
 							onclick={() => (expanded[group.key] = !open)}
 						>
 							{open ? 'Show fewer' : `Show ${group.items.length - LIMIT} more`}

@@ -59,7 +59,7 @@
 >
 	<div>
 		<button
-			class="w-full px-3.5 pt-2.5 text-left {stepping ? 'pb-1.5' : 'pb-2.5'}"
+			class="w-full px-3 pt-3 text-left {stepping ? 'pb-2' : 'pb-3'}"
 			aria-expanded={pinned}
 			onclick={toggle}
 			onfocus={() => (app.hoveredBlock = block)}
@@ -73,21 +73,21 @@
 				/>
 			</span>
 			{#if !stepping}
-				<span class="mt-0.5 block text-15 font-semibold tracking-tight tabular">
+				<span class="mt-1 block text-15 font-semibold tracking-tight tabular">
 					{formatTimeRange(pinned ? start : block.start, pinned ? end : block.end, zone)}
 				</span>
 			{/if}
 		</button>
 		<!-- Closed, the whole window; open with room to move, the meeting its arrows have picked. -->
 		{#if stepping}
-			<div class="px-2.5 pb-2.5">
+			<div class="px-3 pb-3">
 				<StartStepper label={formatTimeRange(start, end, zone)} {position} count={positions} />
 			</div>
 		{/if}
 	</div>
 
 	{#if pinned}
-		<div class="space-y-2.5 border-t border-line px-3.5 pt-2.5 pb-3">
+		<div class="space-y-3 border-t border-line p-3">
 			{#if !layout.showHeatmap}
 				<DayStrip {block} />
 			{/if}

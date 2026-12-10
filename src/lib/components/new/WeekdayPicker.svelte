@@ -105,7 +105,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="grid max-w-md grid-cols-7 gap-1.5"
+	class="grid max-w-md grid-cols-7 gap-2"
 	role="group"
 	aria-label="Days of the week. Click or drag to choose them."
 	{onpointerdown}

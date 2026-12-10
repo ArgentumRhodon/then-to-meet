@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="static/brand/wordmark-on-dark.png" />
-    <img src="static/brand/wordmark-on-light.png" alt="ThenToMeet" width="480" />
+    <source media="(prefers-color-scheme: dark)" srcset="static/brand/wordmark-on-light.png" />
+    <img src="static/brand/wordmark-on-dark.png" alt="ThenToMeet" width="480" />
   </picture>
 </h1>
 

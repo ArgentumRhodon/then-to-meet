@@ -1,0 +1,421 @@
+rules_version = '2';
+
+// ThenToMeet has no server-side Firebase code: the browser reads and writes Firestore directly,
+// and these rules are the only gatekeeper. They follow how When2Meet works, where an event's link
+// is all anyone needs, and are meant to keep honest users honest, not to stop a determined one:
+//   - Anyone with an event's link can read it and everyone's responses.
+//   - Anyone with the link can add themselves by name and set their times, signed in or not, and
+//     can edit anyone's times by entering that name, unless that entry has a password.
+//   - A password is set when an entry is created, and only then: an entry that's already there
+//     without one can't be given one, by anyone, since that would let people lock names that
+//     aren't theirs. From then on every change to the entry has to prove it knows the password
+//     (see src/lib/events/password.ts for how, and why the proof can't just be copied from the
+//     public entry). It can be changed with the current one, and it can't be taken off: it goes
+//     only when the entry does.
+//   - People can take themselves out of an event when the entry can be shown to be theirs: an
+//     account removes the entry it added, and a password removes the entry it locks. Any other
+//     name (no account and no password, someone else's account, or one an account took over
+//     after it was added) is only removed by the owner or an admin: anyone with the link can
+//     rewrite such a name's times, but not take it out.
+//   - Anyone with the link can change the event's groups of people, signed in or not: they're the
+//     event's own, the same for everyone who opens it, and no more private than its times.
+//   - What anyone with the link writes is held to a shape and a size: a response's times have to
+//     be the event's own, the groups are one bounded piece of text, and the event's "last
+//     changed" is a number.
+//   - An account is only needed to create an event, which makes it the owner. Owners can edit and
+//     delete their event and delete responses (which is how a forgotten password is dealt with);
+//     nobody else can.
+//   - An owner can make other accounts admins (`adminUids`). Admins can do everything the owner
+//     can except delete the event, hand it to someone else, or choose who the admins are; they can
+//     step down themselves.
+//   - Only people in an event's memberUids (its owner, and signed-in people who responded) can
+//     list events, so "my events" works and browsing doesn't.
+//   - Limits, so a public link can't be turned into a way to fill the database: a new event's fields
+//     are checked for type and size, and an event holds at most 500 people unless its owner or an
+//     admin adds more. Joining is one write that adds the response and moves the event's counters by one
+//     (and names that response in `lastJoin`), so neither can happen without the other. Leaving
+//     is the same the other way: the count drops by one in the write that removes the one entry
+//     `lastLeave` names. Otherwise only the owner and admins can lower the counters.
+//   - Making a short link takes an account; anyone can open one, and anyone can still share the
+//     long link. A short link is a share link's query string kept under a code, and the code has
+//     to be the start of the query's hash, so a code can only ever lead to the one link it was
+//     made from.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /events/{eventId} {
+      function eventPath() {
+        return /databases/$(database)/documents/events/$(eventId);
+      }
+
+      function responsePath(id) {
+        return /databases/$(database)/documents/events/$(eventId)/responses/$(id);
+      }
+
+      function secretPath(id) {
+        return /databases/$(database)/documents/events/$(eventId)/secrets/$(id);
+      }
+
+      function ownsEvent() {
+        return signedIn() && resource.data.ownerId == request.auth.uid;
+      }
+
+      // The owner or an admin of an event, going by that event's data.
+      function managesData(data) {
+        return signedIn()
+          && (data.ownerId == request.auth.uid || request.auth.uid in data.get('adminUids', []));
+      }
+
+      function managesEventDoc() {
+        return managesData(get(eventPath()).data);
+      }
+
+      // An admin changing the event: anything but its owner and its admins, except that they can
+      // take themselves off the list.
+      function adminUpdates() {
+        let before = resource.data.get('adminUids', []).toSet();
+        let after = request.resource.data.get('adminUids', []).toSet();
+        return signedIn()
+          && request.auth.uid in before
+          && request.resource.data.ownerId == resource.data.ownerId
+          && (after == before || after == before.difference([request.auth.uid].toSet()));
+      }
+
+      // What joining or changing a response does to the event.
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      // A signed-in user adding themselves, and no one else, to memberUids.
+      function addsOnlySelf() {
+        return signedIn()
+          && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+          && request.resource.data.memberUids.toSet().difference(resource.data.memberUids.toSet())
+            .hasOnly([request.auth.uid]);
+      }
+
+      // A signed-in user taking themselves, and no one else, off memberUids, as when they remove
+      // their own entry. The owner is always a member.
+      function removesOnlySelf() {
+        return signedIn()
+          && request.auth.uid != resource.data.ownerId
+          && resource.data.memberUids.hasAll(request.resource.data.memberUids)
+          && resource.data.memberUids.toSet().difference(request.resource.data.memberUids.toSet())
+            .hasOnly([request.auth.uid]);
+      }
+
+      allow get: if true;
+      allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      // Fields, types and sizes of a new event, so nobody stores junk or a megabyte of title.
+      function validNewEvent() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ownerId', 'title', 'weekly', 'slotSeconds', 'slots', 'nextPersonId',
+            'responseCount', 'memberUids', 'source', 'createdAt', 'updatedAt'])
+          && d.keys().hasAll(['ownerId', 'title', 'weekly', 'slotSeconds', 'slots', 'nextPersonId',
+            'responseCount', 'memberUids', 'source', 'createdAt', 'updatedAt'])
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+          && d.weekly is bool
+          && d.slotSeconds in [900, 1800, 3600]
+          && d.slots is list && d.slots.size() <= 5000
+          && d.nextPersonId is int && d.responseCount is int && d.responseCount >= 0
+          && d.memberUids is list && d.memberUids.size() == 1
+          && d.createdAt is number && d.updatedAt is number
+          && d.source is map
+          && d.source.keys().hasOnly(['type', 'id', 'importedAt', 'syncedAt'])
+          && d.source.type in ['thentomeet', 'when2meet']
+          && (!('id' in d.source) || (d.source.id is string && d.source.id.size() <= 40));
+      }
+
+      // Someone other than the owner joining: the counters move up by one, and `lastJoin` names the
+      // one new response that goes in with them (see the responses rules, which require the same).
+      function joinsWithResponse() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.nextPersonId == before.nextPersonId + 1
+          && after.responseCount == before.responseCount + 1
+          && after.responseCount <= 500
+          && after.lastJoin is string
+          && !exists(responsePath(after.lastJoin))
+          && existsAfter(responsePath(after.lastJoin));
+      }
+
+      // Someone taking an entry out (see the responses rules for whose): the count drops by one,
+      // and `lastLeave` names the one response that goes with it, along with the proof of its
+      // password if it has one, since a delete has nowhere of its own to carry one.
+      function leavesWithResponse() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.responseCount == before.responseCount - 1
+          && after.responseCount >= 0
+          && after.lastLeave is map
+          && after.lastLeave.keys().hasOnly(['key', 'nonce', 'proof'])
+          && after.lastLeave.key is string
+          && (!('nonce' in after.lastLeave)
+            || (after.lastLeave.nonce is string && after.lastLeave.nonce.size() == 32))
+          && (!('proof' in after.lastLeave)
+            || (after.lastLeave.proof is string && after.lastLeave.proof.size() == 64))
+          && exists(responsePath(after.lastLeave.key))
+          && !existsAfter(responsePath(after.lastLeave.key));
+      }
+
+      // The event's groups, replaced as a whole and nothing else with them. Rules can't loop over
+      // a list to check what's in it, so the groups are kept as one piece of JSON text, which
+      // has a length these rules can hold down; the app reads it back with care
+      // (src/lib/events/groups.ts).
+      function setsGroups() {
+        return request.resource.data.groups is string && request.resource.data.groups.size() <= 200000;
+      }
+
+      // Whoever isn't the owner or an admin only ever notes when the event changed, as a time.
+      function stamped() {
+        return request.resource.data.updatedAt is number;
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids
+        && validNewEvent();
+
+      allow update: if ownsEvent()
+        || adminUpdates()
+        // An edit to someone's times, which only notes when the event last changed.
+        || (changed().hasOnly(['updatedAt']) && stamped())
+        || (changed().hasOnly(['groups']) && setsGroups())
+        || (changed().hasOnly(['updatedAt', 'memberUids']) && stamped() && addsOnlySelf())
+        || (changed().hasOnly(['nextPersonId', 'responseCount', 'updatedAt', 'lastJoin'])
+          && stamped()
+          && joinsWithResponse())
+        || (changed().hasOnly(['nextPersonId', 'responseCount', 'updatedAt', 'lastJoin', 'memberUids'])
+          && stamped()
+          && addsOnlySelf()
+          && joinsWithResponse())
+        || (changed().hasOnly(['responseCount', 'updatedAt', 'lastLeave'])
+          && stamped()
+          && leavesWithResponse())
+        || (changed().hasOnly(['responseCount', 'updatedAt', 'lastLeave', 'memberUids'])
+          && stamped()
+          && removesOnlySelf()
+          && leavesWithResponse());
+
+      allow delete: if ownsEvent();
+
+      match /responses/{responseId} {
+        function validResponse() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['personId', 'name', 'uid', 'claimed', 'available', 'updatedAt', 'salt', 'nonce', 'proof'])
+            && d.keys().hasAll(['personId', 'name', 'uid', 'available', 'updatedAt'])
+            && d.personId is int
+            && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+            && d.updatedAt is number
+            && (!('claimed' in d) || d.claimed == true)
+            // Only times the event has, which also keeps anything else out of the list.
+            && d.available is list && d.available.size() <= 5000
+            && d.available.hasOnly(getAfter(eventPath()).data.slots)
+            && (('salt' in d) == ('nonce' in d))
+            && (!('salt' in d) || (d.salt is string && d.salt.size() <= 80))
+            && (!('nonce' in d) || (d.nonce is string && d.nonce.size() == 32))
+            && (!('proof' in d) || (d.proof is string && d.proof.size() == 64));
+        }
+
+        // The change proves the password: its proof is the hash of the entry's secret (which only
+        // these rules can read), the nonce it has now, and the new one. The rules engine's
+        // toHexString() gives UPPERCASE hex, so it's lowercased to match what the app sends.
+        function provesPassword() {
+          let d = request.resource.data;
+          return ('proof' in d)
+            && d.nonce != resource.data.nonce
+            && d.proof == hashing.sha256(
+              get(secretPath(responseId)).data.secret + '|' + resource.data.nonce + '|' + d.nonce
+            ).toHexString().lower();
+        }
+
+        // A response keeps its person ID and its account. The one change to who it belongs to is a
+        // signed-in user taking over a name no account has claimed yet, which marks the entry
+        // `claimed` for good: the account didn't add the name, so it can't be shown to be its
+        // own, and taking it over mustn't be a way to take it out (see `allow delete`).
+        function sameOwner() {
+          let was = resource.data.get('claimed', false);
+          let now = request.resource.data.get('claimed', false);
+          return request.resource.data.personId == resource.data.personId
+            && (
+              (request.resource.data.uid == resource.data.uid && now == was)
+              || (resource.data.uid == null
+                && signedIn()
+                && request.resource.data.uid == request.auth.uid
+                && now == true)
+            );
+        }
+
+        // The owner and admins add people freely (an import brings a whole poll). Anyone else adds
+        // one at a time, as the person the event counts next, along with the event's own counters
+        // (which can only go up by one, and name this response in `lastJoin`, so a batch can't slip
+        // in more than the one the count allows). Going by the event after the write is safe, since
+        // only the owner can change who the admins are.
+        function managesEventAfter() {
+          return managesData(getAfter(eventPath()).data);
+        }
+
+        function joins() {
+          let before = get(eventPath()).data;
+          let after = getAfter(eventPath()).data;
+          return request.resource.data.personId == before.nextPersonId
+            && after.nextPersonId == before.nextPersonId + 1
+            && after.responseCount == before.responseCount + 1
+            && after.responseCount <= 500
+            && after.lastJoin == responseId;
+        }
+
+        allow read: if true;
+
+        // existsAfter lets an imported poll's responses go in the same batch as its event, and a
+        // password's secret go in with its entry.
+        allow create: if validResponse()
+          && existsAfter(eventPath())
+          && (managesEventAfter() || joins())
+          && !('proof' in request.resource.data)
+          && !('claimed' in request.resource.data)
+          && (!('salt' in request.resource.data) || existsAfter(secretPath(responseId)))
+          && (request.resource.data.uid == null
+            || (signedIn() && request.resource.data.uid == request.auth.uid));
+
+        // An entry without a password changes freely but can't be given one: nothing could prove
+        // who is asking, so anyone could lock a name that isn't theirs. A password comes with a new
+        // entry or not at all. An entry with one changes only with its proof, and keeps a
+        // password for as long as it's there: the password itself changes only along with its
+        // secret (see the secrets rules below), and is never taken off.
+        allow update: if validResponse()
+          && sameOwner()
+          && (
+            // No password before or after.
+            (!('salt' in resource.data) && !('salt' in request.resource.data))
+            // A password, and a change to the entry with its proof.
+            || (('salt' in resource.data) && ('salt' in request.resource.data)
+              && request.resource.data.salt == resource.data.salt
+              && provesPassword())
+            // The password replaced: a new salt, proven with the old password, and the secret
+            // swapped for a new one in the same write.
+            || (('salt' in resource.data) && ('salt' in request.resource.data)
+              && request.resource.data.salt != resource.data.salt
+              && provesPassword()
+              && existsAfter(secretPath(responseId))
+              && getAfter(secretPath(responseId)).data.secret != get(secretPath(responseId)).data.secret)
+          );
+
+        // Leaving: the entry goes in the same write as the event's count, which drops by one and
+        // names this entry in `lastLeave`, so the count can't fall without it or by more than it.
+        function leaves() {
+          let before = get(eventPath()).data;
+          let after = getAfter(eventPath()).data;
+          return after.responseCount == before.responseCount - 1
+            && after.lastLeave.key == responseId;
+        }
+
+        // The same proof a change to a locked entry carries, kept in the event's `lastLeave`.
+        function provesPasswordToLeave() {
+          let leave = getAfter(eventPath()).data.lastLeave;
+          return ('nonce' in leave) && ('proof' in leave)
+            && leave.nonce != resource.data.nonce
+            && leave.proof == hashing.sha256(
+              get(secretPath(responseId)).data.secret + '|' + resource.data.nonce + '|' + leave.nonce
+            ).toHexString().lower();
+        }
+
+        // The owner and admins remove anyone. Anyone else removes only an entry they can show is
+        // theirs: the one their account added, or one whose password they know. A name with
+        // neither can't be shown to be anyone's, so it's the owner's or an admin's to remove, and
+        // that includes a name an account took over after someone else added it (`claimed`).
+        allow delete: if managesEventDoc()
+          || (leaves() && (
+            (signedIn()
+              && resource.data.uid == request.auth.uid
+              && !resource.data.get('claimed', false))
+            || (('salt' in resource.data) && provesPasswordToLeave())
+          ));
+      }
+
+      // The secret behind an entry's password. Nobody reads it; the rules above do. It's created
+      // only along with a new entry that has a password, only ever replaced as part of a change to
+      // that entry's password that proves the old one, and only deleted along with its entry.
+      match /secrets/{secretId} {
+        function entryBefore() {
+          return get(responsePath(secretId)).data;
+        }
+
+        function entryAfter() {
+          return getAfter(responsePath(secretId)).data;
+        }
+
+        allow read: if false;
+
+        // With a new entry that has a password, in the same write. Never for an entry that's
+        // already there: that would be giving a password to a name that has none.
+        allow create: if !exists(responsePath(secretId))
+          && existsAfter(responsePath(secretId))
+          && ('salt' in entryAfter())
+          && request.resource.data.keys().hasOnly(['secret'])
+          && request.resource.data.secret is string
+          && request.resource.data.secret.size() == 64;
+
+        // Replaced when the entry's password is: its salt and nonce change together, with a proof
+        // worked out from this (the old) secret.
+        allow update: if request.resource.data.keys().hasOnly(['secret'])
+          && request.resource.data.secret is string
+          && request.resource.data.secret.size() == 64
+          && exists(responsePath(secretId))
+          && existsAfter(responsePath(secretId))
+          && ('salt' in entryBefore())
+          && ('salt' in entryAfter())
+          && entryAfter().salt != entryBefore().salt
+          && entryAfter().nonce != entryBefore().nonce
+          && entryAfter().proof == hashing.sha256(
+            resource.data.secret + '|' + entryBefore().nonce + '|' + entryAfter().nonce
+          ).toHexString().lower();
+
+        // Deleted by the owner or an admin, who delete the entry too, or in the write that removes
+        // its entry (which has rules of its own). Never on its own: a password isn't taken off an
+        // entry that stays, even by someone who knows it.
+        allow delete: if managesEventDoc()
+          || (exists(responsePath(secretId)) && !existsAfter(responsePath(secretId)));
+      }
+    }
+
+    // A user's own settings, and their setup for each event they've opened.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+
+      match /events/{eventId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Short links (see src/lib/share/short.ts): `/s/<code>` opens the share link whose query
+    // string is kept here. The code is the first 8 characters of the query's SHA-256 in URL-safe
+    // base64, so a code can't be pointed at anything but the query it comes from, and the same
+    // link shared twice is one document. Making one takes an account, which keeps a visitor with
+    // no account from filling the collection; anyone can open one. The query has to look like one
+    // the app writes, and stay under 4000 characters. Links are never changed or deleted, and
+    // can't be listed.
+    match /links/{code} {
+      function validLink() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['q', 'createdAt'])
+          && d.keys().hasAll(['q', 'createdAt'])
+          && d.createdAt is number
+          && d.q is string && d.q.size() <= 4000
+          && d.q.matches('^\\?e=[A-Za-z0-9-]{1,40}(&[a-z]{1,4}=[A-Za-z0-9*._+%,/-]*)*$')
+          && code == hashing.sha256(d.q).toBase64().replace('\\+', '-').replace('/', '_')[0:8];
+      }
+
+      allow get: if true;
+      allow create: if signedIn() && validLink();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

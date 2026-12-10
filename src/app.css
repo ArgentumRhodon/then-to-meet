@@ -1,0 +1,305 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* A neutral interface with one accent: off-white paper and near-black ink in the light theme,
+   the same pair turned over in the dark one, and one accent for the main action and focus, taken from
+   the heatmap's own greens. Marks drawn on the heatmap are ink, so they show against it.
+   Every token is light-dark(), so it follows the system unless the user pins data-theme. */
+:root {
+	color-scheme: light dark;
+	--canvas: light-dark(#f7f7f5, #0e0e0d);
+	--panel: light-dark(#ffffff, #141413);
+	--surface: light-dark(#ffffff, #1c1c1a);
+	--subtle: light-dark(rgb(20 20 19 / 0.05), rgb(255 255 255 / 0.07));
+	--line: light-dark(#e3e3df, #2a2a27);
+	--line-strong: light-dark(#c9c9c4, #3f3f3b);
+	/* A field's outline, which has to read as a control (3:1), unlike the softer dividers. */
+	--field-border: light-dark(#8b8b85, #77776f);
+	--fg: light-dark(#141413, #f1f1ed);
+	--fg-2: light-dark(#4a4a46, #c0c0b9);
+	--fg-3: light-dark(#6b6b66, #9a9a93);
+	/* The one accent, from the heatmap's ramp below: its deep green with white text on light, its
+	   mint with dark text on dark. */
+	--accent: light-dark(#006837, #78c679);
+	--accent-hover: light-dark(#00562d, #93d391);
+	--accent-soft: light-dark(#e0f2e3, #15301c);
+	--accent-fg: light-dark(#006837, #93d391);
+	--on-accent: light-dark(#ffffff, #071a0b);
+	/* The accent where it's a line or a ring rather than a fill: focus, marked and selected
+	   states. The fill color itself clears 3:1 against the ground in both themes. */
+	--accent-strong: var(--accent);
+	--focus: var(--accent-strong);
+	/* A pressed segment, and the people marked Required: ink, not the accent, so the accent stays
+	   the mark of the one main action in view. */
+	--secondary: var(--fg);
+	--secondary-soft: light-dark(#e4e4e0, #33332f);
+	--secondary-fg: var(--fg);
+	/* Heatmap surfaces: its empty cells and a hueless gray at their lightness, so fading a color
+	   keeps its hue. The veil is laid over a cell under the partial stripes, lifting it away from
+	   the stripe color. */
+	--heat-0: light-dark(#e9e9e6, #222220);
+	--heat-fade: light-dark(oklch(0.93 0 none), oklch(0.25 0 none));
+	--heat-veil: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.45));
+	--warn: light-dark(#8a5f00, #f4c12a);
+	--warn-soft: light-dark(#fdf3d3, #3a3112);
+	/* Orange-red, so "delete" never reads as "do this". */
+	--danger: light-dark(#c2300f, #ff9a80);
+	--on-danger: light-dark(#ffffff, #2b0a02);
+	--danger-soft: light-dark(#fde9e3, #45221a);
+	--ok: light-dark(#2f870d, #4ccb15);
+	--ok-soft: light-dark(#e4f7dc, #22381a);
+	--dim: light-dark(rgb(20 20 19 / 0.45), rgb(0 0 0 / 0.65));
+	--shadow-tint: light-dark(rgb(20 20 19 / 0.07), rgb(0 0 0 / 0.5));
+}
+
+/* The heatmap's ramp, by three stops (few, some, everyone free): ColorBrewer's YlGn, a
+   colorblind-safe sequential ramp, by its lowest, middle and highest colors. Its lightness moves
+   steadily from end to end, so lightness alone orders the cells for every kind of color vision.
+   Light green to deep green on light; on dark it runs the other way, deep green to pale lime, so
+   every step is still bolder against the ground and "everyone free" stands out most. Each theme
+   skips the end of YlGn nearest its own ground. */
+:root {
+	--heat-low: light-dark(#addd8e, #238443);
+	--heat-mid: light-dark(#41ab5d, #78c679);
+	--heat-high: light-dark(#006837, #d9f0a3);
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+/* Spacing runs on a 4px grid: one step is 4px (p-1, gap-1), two is 8px (p-2), and every padding,
+   margin and gap is a whole number of steps. The step is in px, not Tailwind's default 0.25rem, so
+   the grid holds at any browser text size: text (in rem) still grows with that setting, but the
+   space around it stays on the grid instead of turning into 4.5px and 13.5px at an 18px default. No half steps (p-1.5, mt-0.5), no arbitrary values
+   (mt-[3px]), and in plain CSS, calc(var(--spacing) * N). An icon that needs nudging onto a line of
+   text gets a box the height of that line (h-5 w-4) rather than a 2px margin. A 1px gap-px is
+   allowed where the background shows through as a hairline. `npm run lint:spacing` checks the
+   source; `npm run audit:spacing` checks the rendered pages. */
+@theme {
+	--spacing: 4px;
+}
+
+@theme inline {
+	--font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	/* Plex runs heavy, so the UI's two emphasis weights sit a step lighter than their names:
+	   labels and buttons at 450, headings and figures at 550. */
+	--font-weight-medium: 450;
+	--font-weight-semibold: 550;
+	/* The in-between sizes the UI uses, in rem so they follow the browser's text size setting. */
+	--text-11: 0.6875rem;
+	--text-13: 0.8125rem;
+	--text-15: 0.9375rem;
+	--color-canvas: var(--canvas);
+	--color-panel: var(--panel);
+	--color-surface: var(--surface);
+	--color-subtle: var(--subtle);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-fg: var(--fg);
+	--color-fg-2: var(--fg-2);
+	--color-fg-3: var(--fg-3);
+	--color-accent: var(--accent);
+	--color-accent-hover: var(--accent-hover);
+	--color-accent-soft: var(--accent-soft);
+	--color-accent-fg: var(--accent-fg);
+	--color-on-accent: var(--on-accent);
+	--color-focus: var(--focus);
+	--color-accent-strong: var(--accent-strong);
+	--color-on-danger: var(--on-danger);
+	--color-field-border: var(--field-border);
+	--color-secondary: var(--secondary);
+	--color-secondary-soft: var(--secondary-soft);
+	--color-secondary-fg: var(--secondary-fg);
+	--color-heat-0: var(--heat-0);
+	--color-warn: var(--warn);
+	--color-warn-soft: var(--warn-soft);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-ok: var(--ok);
+	--color-ok-soft: var(--ok-soft);
+	--shadow-card: 0 1px 2px var(--shadow-tint), 0 4px 16px var(--shadow-tint);
+	--shadow-pop: 0 2px 6px var(--shadow-tint), 0 12px 32px var(--shadow-tint);
+}
+
+@layer base {
+	html {
+		background: var(--canvas);
+		color: var(--fg);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	body {
+		@apply min-h-dvh bg-page font-sans text-sm text-fg;
+	}
+
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--line-strong) transparent;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	button:not(:disabled),
+	[role='button'] {
+		cursor: pointer;
+	}
+
+	::selection {
+		background: var(--accent-soft);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		::before,
+		::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+			scroll-behavior: auto !important;
+		}
+	}
+}
+
+/* Styles that apply only in the light theme (pinned, or following a light system setting). */
+@custom-variant light {
+	&:where([data-theme='light'], [data-theme='light'] *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: light) {
+		&:where(:root:not([data-theme]) *) {
+			@slot;
+		}
+	}
+}
+
+/* The page ground: flat paper. */
+@utility bg-page {
+	background-color: var(--canvas);
+}
+
+/* A headline: the display weight, set tight. */
+@utility display {
+	font-weight: 500;
+	letter-spacing: -0.025em;
+}
+
+@utility tabular {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Shared control styles, kept deliberately small. */
+@layer components {
+	.btn {
+		@apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50;
+		transition:
+			background-color 150ms ease-out,
+			border-color 150ms ease-out,
+			color 150ms ease-out,
+			transform 120ms ease-out;
+	}
+	/* Every button answers the pointer: filled and outlined ones step up a pixel under a mouse,
+	   and any button sinks a little when pressed. */
+	@media (hover: hover) and (pointer: fine) {
+		.btn-primary:not(:disabled, [aria-disabled='true']):hover,
+		.btn-secondary:not(:disabled, [aria-disabled='true']):hover {
+			transform: translateY(-1px);
+		}
+	}
+	.btn:not(:disabled, [aria-disabled='true']):active {
+		transform: translateY(1px) scale(0.985);
+		transition-duration: 90ms;
+	}
+	.btn-primary {
+		@apply bg-accent text-on-accent hover:bg-accent-hover;
+	}
+	.btn-secondary {
+		@apply border border-line bg-surface text-fg hover:border-line-strong hover:bg-subtle;
+	}
+	.btn-ghost {
+		@apply text-fg-2 hover:bg-subtle hover:text-fg;
+	}
+	.btn-icon {
+		@apply size-9 px-0;
+	}
+	.btn-sm {
+		@apply h-7 gap-2 rounded-md px-2 text-xs;
+	}
+	.btn-sm.btn-icon {
+		@apply size-7 px-0;
+	}
+	/* Fingers need bigger targets than the dense desktop sizes. A minimum rather than a height, so
+	   it also lifts buttons that set their own smaller height, and leaves bigger ones alone. */
+	@media (pointer: coarse) {
+		.btn {
+			min-height: calc(var(--spacing) * 10);
+		}
+		.btn-icon {
+			min-width: calc(var(--spacing) * 10);
+		}
+	}
+	/* On touch, 16px text: iOS zooms into any smaller field when it's focused. Fields that set a
+	   smaller size themselves repeat pointer-coarse:text-base, since their utility wins over this. */
+	.input {
+		@apply h-10 w-full rounded-lg border border-field-border bg-surface px-3 text-sm text-fg transition-colors outline-none placeholder:text-fg-3 hover:border-fg-3 focus:border-focus focus:ring-3 focus:ring-accent/20 pointer-coarse:min-h-11 pointer-coarse:text-base;
+	}
+	.card {
+		@apply rounded-xl border border-line bg-surface;
+	}
+	/* A card that is a link lifts a little under the pointer. */
+	.card-lift {
+		transition:
+			border-color 150ms ease-out,
+			transform 180ms ease-out,
+			box-shadow 180ms ease-out;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.card-lift:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 8px 24px var(--shadow-tint);
+		}
+	}
+	.popover {
+		@apply rounded-xl border border-line bg-surface shadow-pop;
+	}
+	/* A form field's label, and the small heading over a group of controls. */
+	.field-label {
+		@apply block text-13 font-medium text-fg-2;
+	}
+	/* The pressed option of a segmented control. */
+	.seg-on {
+		@apply bg-fg text-canvas;
+	}
+	/* A link in running text: a faint underline that turns to ink under the pointer. */
+	.link {
+		@apply font-medium text-fg underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-fg;
+	}
+	/* The part of a page a link pointed at, lit for a moment on arrival (see $lib/ui/pulse.ts).
+	   The glow is a shadow the same color as the fill, so the text keeps its place. */
+	.target-pulse {
+		border-radius: 0.375rem;
+		animation: target-pulse 1.8s ease-out;
+	}
+	@keyframes target-pulse {
+		0%,
+		100% {
+			background-color: transparent;
+			box-shadow: 0 0 0 0.625rem transparent;
+		}
+		15%,
+		55% {
+			background-color: var(--accent-soft);
+			box-shadow: 0 0 0 0.625rem var(--accent-soft);
+		}
+	}
+}

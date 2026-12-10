@@ -1,119 +1,88 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import {
-		NoMeetingLoaded,
-		ErrorCard,
-		getPeople,
-		getSlots,
-		people,
-		slots,
-		info,
-		linkMemory,
-		resetMeetingStores,
-		LinkMemory,
-		LinkForm,
-		TimePrinter
-	} from '$lib';
-	import PeopleList from '$lib/components/PeopleList.svelte';
-	import TimeTable from '$lib/components/TimeTable.svelte';
-	import { ProgressRadial } from '@skeletonlabs/skeleton';
-	import { onMount } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { untrack } from 'svelte';
+	import ImportView from '$lib/components/ImportView.svelte';
+	import Landing from '$lib/components/Landing.svelte';
+	import LoadingView from '$lib/components/LoadingView.svelte';
+	import Workspace from '$lib/components/Workspace.svelte';
+	import { isImportableId } from '$lib/events/id';
+	import { readShareParams } from '$lib/share/url';
+	import { app } from '$lib/state/app.svelte';
+	import type { PageProps } from './$types';
 
-	let meetingPromise: Promise<void>;
-	const targetScriptNum = 5;
+	let { data }: PageProps = $props();
 
-	const loadMeeting = async (link: string): Promise<void> => {
-		if (!link) {
-			throw new Error('Bad link/ID.');
-		}
-
-		try {
-			// Reset meeting stores
-			resetMeetingStores();
-
-			const meetingID = link;
-			const htmlRes = await fetch(`/api/w2m/?${meetingID}`);
-			const html = await htmlRes.text();
-			// parse html response
-			const parser = new DOMParser();
-			const dom = parser.parseFromString(html, 'text/html');
-			const scriptContent = dom.scripts[targetScriptNum].innerHTML;
-			// update stores
-			$slots = getSlots(scriptContent);
-			$people = getPeople(scriptContent, $slots);
-			// Other info about the meeting
-			$info = {
-				title: dom.title.split(' - ')[0],
-				link
-			};
-			// If link hasn't been recorded, record it
-			linkMemory.update((arr) => {
-				if (arr.some((e) => e.title === $info.title)) {
-					return arr;
-				}
-
-				return [...arr, $info];
-			});
-		} catch (e) {
-			throw new Error(
-				'Failed to load link/ID. Ensure it is correct and check your network connection.'
-			);
-		}
-	};
-
-	const loadLink = (link: string): void => {
-		meetingPromise = loadMeeting(link);
-	};
-
-	let scrollParent;
-
-	onMount(() => {
-		const search: string = $page.url.search;
-
-		if (search) {
-			const meetingID = search.substring(1, search.length);
-			loadLink(meetingID);
+	// The URL is the source of truth for which event is open; everything else syncs back into it.
+	afterNavigate(({ to }) => {
+		const share = readShareParams(to?.url ?? page.url);
+		// A When2Meet poll isn't opened as it is; its link leads to importing it (see ImportView).
+		if (!share.id || isImportableId(share.id)) {
+			app.reset();
+		} else if (share.id !== app.event?.id) {
+			// On a first page load the server has usually fetched the event already.
+			app.load(share.id, { ...share, event: data.event });
 		}
 	});
+
+	// Keep the address bar shareable and remember this event's setup. The URL is read untracked:
+	// navigating away changes it before afterNavigate closes the event, and rerunning then would
+	// write the old event's link back over the new page's. It's compared with the address bar
+	// itself, since replaceState doesn't update page.url: going back to the setup the page opened
+	// with would otherwise look like no change and leave the last one showing.
+	$effect(() => {
+		if (!app.event || app.status !== 'ready') return;
+		const search = app.search();
+		untrack(() => {
+			if (search !== location.search) replaceState(search, page.state);
+		});
+		app.persist();
+	});
+
+	const pendingId = $derived(readShareParams(page.url).id);
+	const importId = $derived(pendingId && isImportableId(pendingId) ? pendingId : null);
+	const name = $derived(app.event?.title ?? data.preview?.title);
+	const title = $derived(
+		importId
+			? 'Import from When2Meet · ThenToMeet'
+			: name
+				? `${name} · ThenToMeet`
+				: app.status === 'error' && app.error
+					? 'Event not found · ThenToMeet'
+					: 'ThenToMeet'
+	);
 </script>
 
-<div class="h-full lg:h-screen flex flex-col lg:flex-row">
-	<div
-		class="scroll-smooth bg-surface-900 lg:w-72 min-w-[20rem] h-min lg:h-full p-4 shadow-2xl space-y-4 lg:overflow-y-scroll"
-		bind:this={scrollParent}
-	>
-		<h1 class="text-2xl font-bold">ThenToMeet</h1>
+<svelte:head>
+	<title>{title}</title>
+	<meta property="og:site_name" content="ThenToMeet" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content={data.preview?.title ?? 'ThenToMeet'} />
+	<meta
+		property="og:description"
+		content={data.preview?.description ??
+			"One poll, the best time for every group: choose who's required, compare times, and share the result."}
+	/>
+	<!-- An event's heatmap, or the logo for a link that isn't to one. -->
+	<meta property="og:image" content={data.image ?? `${page.url.origin}/brand/share.png`} />
+	<meta property="og:image:type" content="image/png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta
+		property="og:image:alt"
+		content={data.image ? 'Heatmap of when people are free' : 'ThenToMeet'}
+	/>
+	<meta name="twitter:card" content="summary_large_image" />
+</svelte:head>
 
-		<hr />
-
-		<LinkForm {loadLink} />
-
-		{#if $linkMemory.length > 0}
-			<LinkMemory {loadLink} />
-		{/if}
-
-		<div>
-			{#if meetingPromise !== undefined}
-				{#await meetingPromise}
-					<ProgressRadial width="w-24" />
-				{:then res}
-					<div class="space-y-4">
-						<PeopleList />
-						<TimePrinter {scrollParent} />
-					</div>
-				{:catch error}
-					<ErrorCard {error} />
-				{/await}
-			{:else}
-				<NoMeetingLoaded />
-			{/if}
-		</div>
-	</div>
-	<div class="h-min flex-grow p-4 overflow-x-scroll">
-		{#if meetingPromise !== undefined}
-			{#await meetingPromise then res}
-				<TimeTable />
-			{/await}
-		{/if}
-	</div>
-</div>
+{#if importId}
+	{#key importId}
+		<ImportView id={importId} />
+	{/key}
+{:else if app.event}
+	<Workspace />
+{:else if pendingId && app.status !== 'error'}
+	<LoadingView />
+{:else}
+	<Landing />
+{/if}

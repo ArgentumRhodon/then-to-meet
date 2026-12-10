@@ -1,0 +1,118 @@
+<script lang="ts">
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import { onMount } from 'svelte';
+	import { InvalidInput, PasswordRequired, WrongPassword } from '$lib/events/model';
+	import { accounts } from '$lib/state/accounts.svelte';
+	import { app } from '$lib/state/app.svelte';
+	import type { Person } from '$lib/types';
+	import PasswordInput from '$lib/ui/PasswordInput.svelte';
+	import { toast } from '$lib/ui/toast.svelte';
+
+	let { person, onclose }: { person: Person; onclose: () => void } = $props();
+
+	let dialog = $state<HTMLDialogElement>();
+	let current = $state('');
+	let next = $state('');
+	let busy = $state(false);
+	let currentError = $state<string | null>(null);
+	let error = $state<string | null>(null);
+
+	onMount(() => dialog?.showModal());
+
+	const save = async (e: SubmitEvent) => {
+		e.preventDefault();
+		if (busy) return;
+		currentError = error = null;
+		if (!next) {
+			error = 'Enter a new password.';
+			return;
+		}
+		busy = true;
+		try {
+			await accounts.changePassword(app.event!.id, person.name, current, next);
+			if (!app.live) await app.refresh();
+			toast.show('Password changed');
+			onclose();
+		} catch (e) {
+			if (e instanceof PasswordRequired || e instanceof WrongPassword) currentError = e.message;
+			else error = e instanceof InvalidInput || e instanceof Error ? e.message : 'Try again.';
+		} finally {
+			busy = false;
+		}
+	};
+</script>
+
+<dialog
+	bind:this={dialog}
+	class="m-auto w-[min(26rem,calc(100vw-24px))] rounded-xl border border-line bg-panel p-0 text-fg shadow-pop backdrop:bg-black/50"
+	aria-labelledby="password-title"
+	{onclose}
+	oncancel={(e) => {
+		if (busy) e.preventDefault();
+	}}
+>
+	<form onsubmit={save}>
+		<header class="border-b border-line px-5 py-4">
+			<h2 id="password-title" class="text-base display">
+				Change {person.name}’s password
+			</h2>
+		</header>
+
+		<div class="space-y-4 px-5 py-4">
+			<div>
+				<label for="password-current" class="field-label mb-2">Current password</label>
+				<PasswordInput
+					id="password-current"
+					autocomplete="current-password"
+					maxlength={100}
+					required
+					aria-invalid={currentError !== null}
+					aria-describedby={currentError ? 'password-current-error' : undefined}
+					bind:value={current}
+					oninput={() => (currentError = null)}
+				/>
+				{#if currentError}
+					<p id="password-current-error" class="mt-2 text-xs text-danger" role="alert">
+						{currentError}
+					</p>
+				{/if}
+			</div>
+
+			<div>
+				<label for="password-new" class="field-label mb-2">New password</label>
+				<PasswordInput
+					id="password-new"
+					autocomplete="new-password"
+					maxlength={100}
+					aria-describedby="password-new-help"
+					bind:value={next}
+				/>
+				<p id="password-new-help" class="mt-2 text-xs text-fg-3">
+					Forgot it? The event’s owner can remove this name so it can be added again.
+				</p>
+			</div>
+		</div>
+
+		<footer class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+			{#if error}
+				<p class="flex min-w-0 flex-1 items-start gap-2 text-13 text-danger" role="alert">
+					<CircleAlert class="h-5 w-4 shrink-0" aria-hidden="true" />
+					<span>{error}</span>
+				</p>
+			{:else}
+				<span class="flex-1"></span>
+			{/if}
+			<button
+				type="button"
+				class="btn btn-secondary"
+				onclick={() => dialog?.close()}
+				disabled={busy}
+			>
+				Cancel
+			</button>
+			<button type="submit" class="btn btn-primary" disabled={busy}>
+				{busy ? 'Saving…' : 'Change password'}
+			</button>
+		</footer>
+	</form>
+</dialog>

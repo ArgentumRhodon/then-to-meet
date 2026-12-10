@@ -565,10 +565,7 @@
 
 <svelte:window onblur={hideTip} />
 
-<div
-	bind:this={root}
-	class="relative flex min-h-0 flex-col bg-page {className}"
->
+<div bind:this={root} class="relative flex min-h-0 flex-col bg-page {className}">
 	<!-- The legend. While times are being marked there's nothing to explain, and every control for
 	     it is in the card beside (or above) the grid. -->
 	<div

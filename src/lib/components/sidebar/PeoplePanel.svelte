@@ -97,15 +97,29 @@
 			.join(' · ')
 	);
 
-	/** Whether a person's checkbox is on: in the group being edited, or else selected. */
-	/** Who runs a ThenToMeet event, marked by name so it's clear who to ask. */
-	const managerLabel = (person: Person): string | null => {
+	/** The owner and admins see which names are tied to an account, as only those can be admins. */
+	const showAccounts = $derived(app.event?.source === 'thentomeet' && accounts.manages(app.event));
+
+	/**
+	 * Who runs a ThenToMeet event, marked by name so it's clear who to ask; for those who manage it,
+	 * also who else responded signed in.
+	 */
+	const managerLabel = (person: Person): { text: string; title: string } | null => {
 		const event = app.event;
 		if (event?.source !== 'thentomeet' || !person.uid) return null;
-		if (person.uid === event.ownerId) return 'Owner';
-		return event.adminUids?.includes(person.uid) ? 'Admin' : null;
+		if (person.uid === event.ownerId) return { text: 'Owner', title: 'Owns this event' };
+		if (event.adminUids?.includes(person.uid))
+			return { text: 'Admin', title: 'Manages this event' };
+		if (!showAccounts) return null;
+		return {
+			text: 'Account',
+			title: accounts.owns(event)
+				? `${person.name} responded signed in, so you can make them an admin`
+				: `${person.name} responded signed in`
+		};
 	};
 
+	/** Whether a person's checkbox is on: in the group being edited, or else selected. */
 	const isChecked = (id: number) => (editing ? members.has(id) : app.selected.has(id));
 
 	/** After a control removes itself, focus moves on to the next stable one. */
@@ -309,7 +323,9 @@
 							>
 						{/if}
 						{#if manager}
-							<span class="shrink-0 text-11 font-medium text-fg-3">{manager}</span>
+							<span class="shrink-0 text-11 font-medium text-fg-3" title={manager.title}
+								>{manager.text}</span
+							>
 						{/if}
 						{#if added.has(person.id)}
 							<span

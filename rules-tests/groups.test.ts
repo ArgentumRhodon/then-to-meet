@@ -1,6 +1,6 @@
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { MAX_GROUPS_TEXT } from '$lib/events/groups';
+import { MAX_GROUPS, MAX_GROUPS_TEXT, MAX_STORED_GROUPS } from '$lib/events/groups';
 import { createEvent, loadNativeEvent, saveGroups, submitResponse } from '$lib/events/store';
 import type { PeopleGroup } from '$lib/types';
 import { client, closeClients, denied, resetFirestore, SLOTS, type Client } from './helpers';
@@ -82,8 +82,8 @@ describe('an event’s groups', () => {
 		const ref = doc(visitor.db, 'events', id);
 		const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...leads, id: `g${i}` }));
 
-		await saveGroups(visitor.db, id, many(50));
-		expect((await loadNativeEvent(owner.db, id)).groups).toHaveLength(50);
+		await saveGroups(visitor.db, id, many(MAX_STORED_GROUPS));
+		expect((await loadNativeEvent(owner.db, id)).groups).toHaveLength(MAX_STORED_GROUPS);
 		await updateDoc(ref, { groups: 'x'.repeat(MAX_GROUPS_TEXT) });
 		expect(await denied(updateDoc(ref, { groups: 'x'.repeat(MAX_GROUPS_TEXT + 1) }))).toBe(true);
 		// A list or a map could hold anything at all, which the rules have no way to look through.
@@ -93,7 +93,9 @@ describe('an event’s groups', () => {
 		// Text that isn't groups reads back as none.
 		expect((await loadNativeEvent(owner.db, id)).groups).toBeUndefined();
 		// The app turns down a list that long before asking.
-		await expect(saveGroups(visitor.db, id, many(51))).rejects.toThrow(/up to 50/);
+		await expect(saveGroups(visitor.db, id, many(MAX_STORED_GROUPS + 1))).rejects.toThrow(
+			`up to ${MAX_GROUPS} groups`
+		);
 	});
 
 	it('stay as they are through joining and editing times', async () => {

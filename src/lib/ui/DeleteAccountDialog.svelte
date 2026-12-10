@@ -68,7 +68,7 @@
 
 <dialog
 	bind:this={dialog}
-	class="m-auto w-[min(26rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-panel p-0 text-fg shadow-pop backdrop:bg-black/50"
+	class="m-auto w-[min(26rem,calc(100vw-24px))] rounded-xl border border-line bg-panel p-0 text-fg shadow-pop backdrop:bg-black/50"
 	aria-labelledby="delete-account-title"
 	aria-describedby="delete-account-body"
 	{onclose}

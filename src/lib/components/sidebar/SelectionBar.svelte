@@ -147,7 +147,7 @@
 					<!-- Hangs left from the button: it sits in the sidebar's right half, and the sidebar clips
 					     anything wider than itself. -->
 					<div
-						class="popover absolute top-full right-0 z-30 mt-1 max-h-[calc(100dvh-8rem)] w-56 overflow-y-auto p-1"
+						class="popover absolute top-full right-0 z-30 mt-1 max-h-[calc(100dvh-128px)] w-56 overflow-y-auto p-1"
 						role="menu"
 						aria-label="Groups"
 						{@attach menu(() => (groupMenu = false))}

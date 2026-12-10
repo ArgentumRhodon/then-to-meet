@@ -285,7 +285,7 @@
 		width: min(21rem, calc(100% - 16px));
 		max-height: calc(100% - 16px);
 		overflow-y: auto;
-		padding: 1rem;
+		padding: calc(var(--spacing) * 4);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.lit,

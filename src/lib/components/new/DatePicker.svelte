@@ -183,7 +183,7 @@
 
 <style>
 	.day {
-		height: 2.25rem;
+		height: calc(var(--spacing) * 9);
 		border-radius: 0.5rem;
 		font-size: 0.8125rem;
 		font-variant-numeric: tabular-nums;

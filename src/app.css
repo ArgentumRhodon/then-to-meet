@@ -75,13 +75,15 @@
 }
 
 /* Spacing runs on a 4px grid: one step is 4px (p-1, gap-1), two is 8px (p-2), and every padding,
-   margin and gap is a whole number of steps. No half steps (p-1.5, mt-0.5), no arbitrary values
+   margin and gap is a whole number of steps. The step is in px, not Tailwind's default 0.25rem, so
+   the grid holds at any browser text size: text (in rem) still grows with that setting, but the
+   space around it stays on the grid instead of turning into 4.5px and 13.5px at an 18px default. No half steps (p-1.5, mt-0.5), no arbitrary values
    (mt-[3px]), and in plain CSS, calc(var(--spacing) * N). An icon that needs nudging onto a line of
    text gets a box the height of that line (h-5 w-4) rather than a 2px margin. A 1px gap-px is
    allowed where the background shows through as a hairline. `npm run lint:spacing` checks the
    source; `npm run audit:spacing` checks the rendered pages. */
 @theme {
-	--spacing: 0.25rem;
+	--spacing: 4px;
 }
 
 @theme inline {
@@ -240,10 +242,10 @@
 	   it also lifts buttons that set their own smaller height, and leaves bigger ones alone. */
 	@media (pointer: coarse) {
 		.btn {
-			min-height: 2.5rem;
+			min-height: calc(var(--spacing) * 10);
 		}
 		.btn-icon {
-			min-width: 2.5rem;
+			min-width: calc(var(--spacing) * 10);
 		}
 	}
 	/* On touch, 16px text: iOS zooms into any smaller field when it's focused. Fields that set a

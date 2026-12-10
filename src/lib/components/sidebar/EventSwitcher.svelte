@@ -34,7 +34,7 @@
 		<!-- Hangs left from the button in the top bar of narrow screens, and right from the top of
 		     the sidebar in the wide layout. -->
 		<div
-			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto p-3 lg:right-auto lg:left-0"
+			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-128px)] w-[min(20rem,calc(100vw-32px))] overflow-y-auto p-3 lg:right-auto lg:left-0"
 			role="dialog"
 			{@attach keepInView}
 			{@attach returnFocus}

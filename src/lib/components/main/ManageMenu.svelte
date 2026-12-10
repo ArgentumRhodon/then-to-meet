@@ -98,7 +98,7 @@
 		</button>
 		{#if open}
 			<div
-				class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-60 overflow-y-auto p-1"
+				class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-128px)] w-60 overflow-y-auto p-1"
 				role="menu"
 				aria-label="Manage event"
 				{@attach keepInView}

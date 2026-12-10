@@ -33,7 +33,7 @@
 		let next = 2;
 		grid.rows.forEach((row, i) => {
 			if (row.gapBefore) {
-				template.push('0.75rem');
+				template.push('calc(var(--spacing) * 3)');
 				next++;
 			}
 			template.push('var(--row)');
@@ -71,10 +71,10 @@
 	 * is set below from the full-size grid, never from the rows, so it doesn't chase itself.
 	 */
 	let scrollerHeight = $state(0);
-	let rem = $state(16);
 	const gaps = $derived(grid.rows.filter((row) => row.gapBefore).length);
-	/** Everything in the scroller that isn't rows: the day names, the gap spacers, the padding. */
-	const chrome = $derived(headerHeight + gaps * 0.75 * rem + 1.5 * rem);
+	/** Everything in the scroller that isn't rows: the day names, the gap spacers (12px each), and
+	 *  the scroller's bottom padding (pb-6, 24px). */
+	const chrome = $derived(headerHeight + gaps * 12 + 24);
 	const quarterHeight = $derived.by(() => {
 		if (!editing || !scrollerHeight) return naturalQuarter;
 		const room = (scrollerHeight - chrome) / (grid.rows.length * quarters);
@@ -514,7 +514,6 @@
 
 	$effect(() => {
 		if (!scroller) return;
-		rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 		const observer = new ResizeObserver(() => (scrollerHeight = scroller.clientHeight));
 		observer.observe(scroller);
 		return () => observer.disconnect();
@@ -568,9 +567,7 @@
 
 <div
 	bind:this={root}
-	class="relative flex min-h-0 flex-col bg-page {spotlit
-		? 'ring-2 ring-accent/70 ring-inset'
-		: ''} {className}"
+	class="relative flex min-h-0 flex-col bg-page {className}"
 >
 	<!-- The legend. While times are being marked there's nothing to explain, and every control for
 	     it is in the card beside (or above) the grid. -->
@@ -645,7 +642,7 @@
 		bind:this={scroller}
 		class="relative isolate max-h-[75dvh] min-h-0 flex-1 overflow-auto px-4 pb-6 sm:px-6 lg:max-h-none lg:overscroll-contain"
 		style:scroll-padding-top="{headerHeight}px"
-		style:scroll-padding-left="3.25rem"
+		style:scroll-padding-left="52px"
 		style:flex={editBox ? 'none' : null}
 		style:height={editBox}
 		onscroll={() => {
@@ -664,9 +661,9 @@
 			class:painting={editing}
 			style:--row="{rowHeight}px"
 			style:--quarter="{quarterHeight}px"
-			style:grid-template-columns="3.25rem repeat({grid.days.length}, minmax(2.75rem, 1fr))"
+			style:grid-template-columns="52px repeat({grid.days.length}, minmax(2.75rem, 1fr))"
 			style:grid-template-rows={layout.template}
-			style:max-width="{3.25 + grid.days.length * 10}rem"
+			style:max-width="calc(52px + {grid.days.length * 10}rem)"
 			role="application"
 			aria-roledescription="availability grid"
 			aria-label={editing ? 'Your availability' : 'Availability by day and time'}
@@ -733,7 +730,11 @@
 						style:grid-row={layout.line[i]}
 						style:grid-column="1"
 					>
-						<span class="relative {i === 0 || row.gapBefore ? 'top-0' : '-top-[0.4em]'}">
+						<span
+							class="relative {i === 0 || row.gapBefore
+								? 'top-0'
+								: 'inline-block -translate-y-1/2'}"
+						>
 							{formatMinuteOfDay(row.minute)}
 						</span>
 					</div>
@@ -783,13 +784,22 @@
 		</div>
 	</div>
 
+	<!-- The frame for one person's times. Its own layer over the grid, not an inset ring on the
+	     root: the time column's backing reaches into the padding and would paint over that. -->
+	{#if spotlit}
+		<div
+			class="pointer-events-none absolute inset-0 ring-2 ring-accent/70 ring-inset"
+			aria-hidden="true"
+		></div>
+	{/if}
+
 	<!-- Over the empty grid rather than instead of it: the days and hours on offer still show. -->
 	{#if app.selectedBlocks.length && !editing}
 		<!-- Floats over the grid so picking a time doesn't shift the cells being dragged across, in
 		     whichever spot keeps the picked times in view. -->
 		<div
 			bind:this={card}
-			class="absolute z-20 max-h-[calc(100%-2rem)] overflow-y-auto rounded-xl motion-safe:transition-[left,top] motion-safe:duration-200 {dragged
+			class="absolute z-20 max-h-[calc(100%-32px)] overflow-y-auto rounded-xl motion-safe:transition-[left,top] motion-safe:duration-200 {dragged
 				? 'pointer-events-none'
 				: ''}"
 			style:width="min(28rem, calc(100% - {cardPad * 2}px))"
@@ -908,7 +918,7 @@
 	.rail::before {
 		content: '';
 		position: absolute;
-		inset: 0 0 0 -1.5rem;
+		inset: 0 0 0 calc(var(--spacing) * -6);
 		background-color: var(--canvas);
 	}
 	.rail.scrolled::before {

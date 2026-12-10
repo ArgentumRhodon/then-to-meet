@@ -96,7 +96,7 @@
 	</button>
 	{#if open}
 		<div
-			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-8rem)] w-72 overflow-y-auto"
+			class="popover absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-128px)] w-72 overflow-y-auto"
 			role={view === 'main' ? 'menu' : undefined}
 			aria-label="Settings"
 			{@attach keepInView}

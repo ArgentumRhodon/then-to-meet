@@ -11,6 +11,9 @@
  * It also measures the actual space between siblings in each flex/grid/block container and flags
  * runs where it's uneven (8, 8, 14, 8), the "weird gap" a token audit can't see.
  *
+ * Every page runs at several root font sizes (16, 18 and 20px by default), the way a browser's text
+ * size setting changes them, since rem-based spacing is only on the grid at one of them.
+ *
  * Output goes to spacing-audit/ (gitignored): a plain and an annotated full-page PNG per page and
  * viewport (red = off-grid spacing, orange = uneven siblings), report.json, and report.md. In dev,
  * Svelte tags each element with its source location, so findings carry a file:line.
@@ -20,6 +23,7 @@
  *   --out <dir>       output directory (default spacing-audit)
  *   --grid <px>       grid step (default 4)
  *   --only <names>    comma-separated page names to run (see PAGES below)
+ *   --font-sizes <px> comma-separated root font sizes to test (default 16,18,20)
  *   --no-rhythm       skip the uneven-sibling check
  *   --strict          exit 1 when anything off-grid is found (for CI)
  */
@@ -43,6 +47,7 @@ const ONLY = opt('only', '')
 	.filter(Boolean);
 const RHYTHM = !flag('no-rhythm');
 const STRICT = flag('strict');
+const FONT_SIZES = opt('font-sizes', '16,18,20').split(',').map(Number).filter(Boolean);
 
 /** Pages and states to visit. `setup` runs after load, e.g. to open a menu. */
 const PAGES = [
@@ -286,42 +291,60 @@ async function run() {
 	const report = [];
 	const pages = ONLY.length ? PAGES.filter((p) => ONLY.includes(p.name)) : PAGES;
 
-	for (const vp of VIEWPORTS) {
-		const context = await browser.newContext({
-			viewport: { width: vp.width, height: vp.height },
-			deviceScaleFactor: 1,
-			isMobile: vp.isMobile,
-			hasTouch: vp.hasTouch,
-			colorScheme: 'light',
-			reducedMotion: 'reduce'
-		});
-		for (const def of pages) {
-			const page = await context.newPage();
-			const id = `${def.name}-${vp.name}`;
-			const entry = { page: def.name, viewport: vp.name, url: BASE + def.path, findings: [] };
-			try {
-				await page.goto(BASE + def.path, { waitUntil: 'networkidle', timeout: 30000 });
-				await page.waitForTimeout(400);
-				if (def.setup) {
-					await def.setup(page);
-					await page.waitForTimeout(500);
+	for (const size of FONT_SIZES)
+		for (const vp of VIEWPORTS) {
+			const context = await browser.newContext({
+				viewport: { width: vp.width, height: vp.height },
+				deviceScaleFactor: 1,
+				isMobile: vp.isMobile,
+				hasTouch: vp.hasTouch,
+				colorScheme: 'light',
+				reducedMotion: 'reduce'
+			});
+			for (const def of pages) {
+				const page = await context.newPage();
+				// The browser's own text size setting (Settings > Appearance > Font size), which is what
+				// rem resolves against when the page doesn't set a root size.
+				const cdp = await context.newCDPSession(page);
+				await cdp.send('Page.enable');
+				await cdp.send('Page.setFontSizes', {
+					fontSizes: { standard: size, fixed: Math.round(size * 0.8125) }
+				});
+				const id = `${def.name}-${vp.name}-${size}px`;
+				const entry = {
+					page: def.name,
+					viewport: `${vp.name}@${size}px`,
+					url: BASE + def.path,
+					findings: []
+				};
+				try {
+					await page.goto(BASE + def.path, { waitUntil: 'networkidle', timeout: 30000 });
+					await page.waitForTimeout(400);
+					if (def.setup) {
+						await def.setup(page);
+						await page.waitForTimeout(500);
+					}
+					await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
+					const root = await page.evaluate(
+						() => getComputedStyle(document.documentElement).fontSize
+					);
+					if (root !== `${size}px`)
+						throw new Error(`root font size is ${root}, expected ${size}px`);
+					entry.findings = await page.evaluate(inspect, { grid: GRID, rhythm: RHYTHM });
+					await page.screenshot({ path: path.join(OUT, `${id}.annotated.png`), fullPage: true });
+				} catch (err) {
+					entry.error = String(err.message || err).split('\n')[0];
 				}
-				await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
-				entry.findings = await page.evaluate(inspect, { grid: GRID, rhythm: RHYTHM });
-				await page.screenshot({ path: path.join(OUT, `${id}.annotated.png`), fullPage: true });
-			} catch (err) {
-				entry.error = String(err.message || err).split('\n')[0];
+				await page.close();
+				report.push(entry);
+				const off = entry.findings.filter((f) => f.kind === 'off-grid').length;
+				const uneven = entry.findings.filter((f) => f.kind === 'uneven').length;
+				console.log(
+					`${id.padEnd(34)} ${entry.error ? `skipped: ${entry.error}` : `${off} off-grid, ${uneven} uneven`}`
+				);
 			}
-			await page.close();
-			report.push(entry);
-			const off = entry.findings.filter((f) => f.kind === 'off-grid').length;
-			const uneven = entry.findings.filter((f) => f.kind === 'uneven').length;
-			console.log(
-				`${id.padEnd(28)} ${entry.error ? `skipped: ${entry.error}` : `${off} off-grid, ${uneven} uneven`}`
-			);
+			await context.close();
 		}
-		await context.close();
-	}
 	await browser.close();
 
 	await writeFile(path.join(OUT, 'report.json'), JSON.stringify(report, null, '\t'));
@@ -335,10 +358,11 @@ async function run() {
 		(n, e) => n + e.findings.filter((f) => f.kind === 'uneven').length,
 		0
 	);
+	const skipped = report.filter((e) => e.error).length;
 	console.log(
-		`\n${totalOff} off-grid, ${totalUneven} uneven. Report: ${path.relative(process.cwd(), OUT)}/report.md`
+		`\n${totalOff} off-grid, ${totalUneven} uneven${skipped ? `, ${skipped} of ${report.length} pages SKIPPED (is the dev server running at ${BASE}?)` : ''}. Report: ${path.relative(process.cwd(), OUT)}/report.md`
 	);
-	if (STRICT && totalOff > 0) process.exit(1);
+	if (STRICT && (totalOff > 0 || skipped > 0)) process.exit(1);
 }
 
 function markdown(report) {

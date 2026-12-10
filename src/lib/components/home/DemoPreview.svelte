@@ -129,7 +129,7 @@
 		>
 			<div
 				class="relative w-10 shrink-0 font-mono text-[0.625rem] text-fg-3"
-				style:margin-top="1.5rem"
+				style:margin-top="calc(var(--spacing) * 6)"
 			>
 				{#each labels as label (label.top)}
 					<span

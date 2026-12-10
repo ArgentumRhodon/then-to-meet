@@ -216,8 +216,8 @@
 
 <style>
 	section {
-		margin-top: 2.5rem;
-		scroll-margin-top: 1.5rem;
+		margin-top: calc(var(--spacing) * 10);
+		scroll-margin-top: calc(var(--spacing) * 6);
 	}
 	h2 {
 		font-size: 1.125rem;
@@ -227,15 +227,15 @@
 	}
 	section p,
 	dd {
-		margin-top: 0.5rem;
+		margin-top: calc(var(--spacing) * 2);
 		font-size: var(--text-15);
 		line-height: 1.6;
 		text-wrap: pretty;
 		color: var(--color-fg-2);
 	}
 	dl > div {
-		margin-top: 1rem;
-		scroll-margin-top: 6rem;
+		margin-top: calc(var(--spacing) * 4);
+		scroll-margin-top: calc(var(--spacing) * 24);
 	}
 	dt {
 		font-size: var(--text-15);
